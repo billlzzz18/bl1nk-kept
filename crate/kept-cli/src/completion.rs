@@ -35,9 +35,10 @@ impl Generator for Shell {
     }
 }
 
-pub(crate) fn generate_completion(cmd: &mut clap::Command, shell: &Shell) {
-    cmd.set_bin_name("kept");
-    clap_complete::generate(shell.clone(), cmd, "kept", &mut std::io::stdout());
+pub(crate) fn generate_completion(cmd: &mut clap::Command, shell: &Shell) -> String {
+    let mut script = Vec::new();
+    clap_complete::generate(shell.clone(), cmd, "kept", &mut script);
+    String::from_utf8_lossy(&script).into_owned()
 }
 
 #[cfg(test)]

@@ -4,12 +4,19 @@
 
 ## [Unreleased]
 ### Added
+- สกิล `writing-kept-output` สำหรับ agent ที่แก้ข้อความที่ผู้ใช้เห็นจาก `kept`
 - CLI: `kept terminal run <program> [args...]` และ `kept terminal render <input>` — รันโปรแกรมหรือ byte stream ผ่าน Virtual Terminal Engine แบบ headless ใน `kept-core::terminal` แล้วพิมพ์หน้าจอที่ render แล้ว (`--columns`, `--lines`, `--history`, `--timeout-ms`, `--json`); `terminal run` สะท้อน exit code ของโปรแกรมลูก และคืน `124` เมื่อหมดเวลา — evidence: `kept-core` unit tests 13 cases (`terminal::runner::tests`) + CLI parser tests 2 cases (`commands::terminal::tests`) + `tests/test_public_cli_smoke.py`
 - MCP: tools `terminal_run` และ `terminal_render` บน `bl1nk-kept-mcp` สำหรับอ่านผลลัพธ์ process ในรูป rendered screen (geometry options: `columns`, `lines`, `history_lines`) — evidence: `kept-mcp` unit tests 5 cases (`mcp::tools::terminal::tests`) และ `SchemaBuilder::optional_integer_param` test ใน `mcp::core::tests`
 - `kept-core::terminal::runner` เป็น single owner ของ terminal runner logic (ใช้ร่วมโดย CLI และ MCP)
 
 ### Removed
 - ลบ crate `kept-doc`, คำสั่ง `kept convert` และ `kept doc` และ MCP tools งานเอกสาร 19 ตัว (`search_documents`, `convert_document`, `convert_table`, `diff_document`, `diff_table`, `parse_markdown`, `to_markdown`, `convert_md_to_ir`, `convert_ir_to_md`, `list_platforms`, `csv_to_ir`, `ir_to_csv`, `list_lark_platforms` และกลุ่ม Notion 6 ตัว) เพราะแยกงานเอกสารออกจาก workspace นี้แล้ว
+
+### Fixed
+- MCP: `filesystem_grep` ค้นครบทุกไฟล์ทุกครั้ง เดิมค้นไฟล์ใหม่ได้ครั้งละ 2 ไฟล์ และไม่คืนผลจากไฟล์ที่ค้นซ้ำเกิน 3 ครั้ง เพราะ Judge นับทุกไฟล์เป็นการอ่านของ agent
+- CLI: `--json` ของ `kept duplicates` และ `kept fs duplicates scan` พิมพ์ JSON ก้อนเดียวทุก action ผลของ action อยู่ใน `actionResult`; action ที่แก้ไฟล์ต้องใส่ `--yes` เมื่อใช้ `--json`
+- CLI: ไม่ panic เมื่อปลายทางปิด pipe เช่น `kept find . | head -1`
+- CLI: error เปิดไฟล์หรือโฟลเดอร์ไม่ได้ บอก path ที่มีปัญหา; คำถามยืนยันและข้อความยกเลิกออกทาง stderr
 
 ## [0.4.0] - 2026-09-10
 ### Changed

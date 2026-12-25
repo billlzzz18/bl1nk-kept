@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use anyhow::Context;
 use clap::Subcommand;
 
 use kept_core::terminal::runner::{
@@ -121,7 +122,8 @@ pub fn handle_terminal(cmd: TerminalCommands) -> anyhow::Result<()> {
                 history_lines,
                 timeout_ms: None,
             };
-            let bytes = std::fs::read(&input)?;
+            let bytes = std::fs::read(&input)
+                .with_context(|| format!("Cannot read '{}'", input.display()))?;
 
             let snapshot = render_terminal_bytes(&bytes, &options);
             if json {

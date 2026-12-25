@@ -84,7 +84,8 @@ pub const REGISTRY_GROUP_FIELD_TYPES: &[(&str, &str)] = &[
 ];
 
 pub fn load_registry_for_group(path: &Path) -> anyhow::Result<kept_core::schema::KeywordRegistry> {
-    kept_core::load_registry(path).map_err(|error| anyhow::anyhow!(error.to_string()))
+    kept_core::load_registry(path)
+        .map_err(|error| anyhow::anyhow!("Cannot load registry '{}': {error}", path.display()))
 }
 
 pub fn save_registry_for_group(

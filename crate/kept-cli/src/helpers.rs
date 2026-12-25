@@ -1,5 +1,6 @@
 //! Shared CLI helpers for terminal interaction, size parsing, and path resolution.
 
+use anyhow::Context;
 use dialoguer::Input;
 use std::ffi::{OsStr, OsString};
 use std::io::{self, IsTerminal, Write};
@@ -10,8 +11,8 @@ pub fn is_interactive_terminal() -> bool {
 }
 
 pub fn confirm_action(description: &str) -> anyhow::Result<bool> {
-    print!("{description} ใช่หรือไม่? [y/N]: ");
-    io::stdout().flush()?;
+    eprint!("{description} ใช่หรือไม่? [y/N]: ");
+    io::stderr().flush()?;
     let mut input = String::new();
     io::stdin().read_line(&mut input)?;
     Ok(matches!(input.trim(), "y" | "Y" | "yes" | "YES"))
@@ -31,6 +32,43 @@ pub fn require_absolute_user_path(path: &Path, label: &str) -> anyhow::Result<()
     } else {
         anyhow::bail!("{label} ต้องเป็น absolute path ที่ผู้ใช้ระบุ: {}", path.display())
     }
+}
+
+pub fn read_input_file(path: &Path) -> anyhow::Result<String> {
+    std::fs::read_to_string(path).with_context(|| format!("Cannot read '{}'", path.display()))
+}
+
+pub fn scan_root(
+    root: &Path,
+    options: &kept_core::ScanOptions,
+) -> anyhow::Result<kept_core::ScanIndex> {
+    kept_core::scan_directory(root, options)
+        .with_context(|| format!("Cannot scan directory '{}'", root.display()))
+}
+
+/// Loads the scan snapshot of `root` and returns it with its canonical root and file path.
+pub fn load_scan_snapshot(
+    root: &Path,
+    index: Option<PathBuf>,
+) -> anyhow::Result<(PathBuf, PathBuf, kept_core::PersistentScanSnapshot)> {
+    let canonical_root = root
+        .canonicalize()
+        .with_context(|| format!("Cannot open directory '{}'", root.display()))?;
+    let root_text = canonical_root.display().to_string();
+    let snapshot_path = index.unwrap_or_else(|| default_scan_snapshot_path(&root_text));
+    let content = std::fs::read_to_string(&snapshot_path).with_context(|| {
+        format!("No index for '{root_text}'; to create one, run kept scan '{root_text}'")
+    })?;
+    let snapshot: kept_core::PersistentScanSnapshot = serde_json::from_str(&content)
+        .with_context(|| format!("Invalid scan index '{}'", snapshot_path.display()))?;
+    if snapshot.root != root_text {
+        anyhow::bail!(
+            "Index '{}' belongs to '{}', not '{root_text}'; to index this directory, run kept scan '{root_text}'",
+            snapshot_path.display(),
+            snapshot.root
+        );
+    }
+    Ok((canonical_root, snapshot_path, snapshot))
 }
 
 pub fn default_scan_snapshot_path(root: &str) -> PathBuf {

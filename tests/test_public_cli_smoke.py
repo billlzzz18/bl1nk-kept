@@ -395,6 +395,71 @@ class PublicCliSmokeTests(unittest.TestCase):
             self.assertEqual(export.returncode, 0, export.stderr)
             self.assertTrue((root / "kept-duplicate-plan.json").is_file())
 
+    def test_json_actions_print_one_parseable_document(self) -> None:
+        actions = (("simulate", "simulation"), ("export-plan", "outputPath"), ("trash", "journalPath"), ("rollback", "restoredCount"))
+        for command in (("duplicates",), ("fs", "duplicates", "scan")):
+            with self.subTest(command=command), tempfile.TemporaryDirectory() as temporary_directory:
+                directory = Path(temporary_directory)
+                environment = self.environment_for(directory)
+                root = directory / "workspace"
+                root.mkdir()
+                for name in ("left.txt", "right.txt"):
+                    (root / name).write_text("same content", encoding="utf-8")
+                self.assertEqual(self.run_kept("scan", str(root), "--json", environment=environment).returncode, 0)
+
+                for action, result_key in actions:
+                    result = self.run_kept(
+                        *command, str(root), "--json", "--action", action, "--yes", environment=environment
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    # NOTE-002: parse stdout ทั้งก้อน เพราะข้อความที่ต่อท้าย JSON ทำให้ผู้รับปลายทางอ่านไม่ได้
+                    payload = json.loads(result.stdout)
+                    self.assertIn("groups", payload)
+                    self.assertIn(result_key, payload["actionResult"], action)
+                self.assertTrue((root / "left.txt").is_file() and (root / "right.txt").is_file())
+
+    def test_closed_output_pipe_does_not_panic(self) -> None:
+        for command in (("setup",), ("config", "fields"), ("completion", "bash")):
+            with self.subTest(command=command), tempfile.TemporaryDirectory() as temporary_directory:
+                environment = self.environment_for(Path(temporary_directory))
+                self.assertEqual(self.run_kept("setup", environment=environment).returncode, 0)
+                read_end, write_end = os.pipe()
+                os.close(read_end)
+                try:
+                    result = subprocess.run(
+                        [str(BINARY), *command], check=False, env=environment, text=True, stdout=write_end, stderr=subprocess.PIPE
+                    )
+                finally:
+                    os.close(write_end)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("panicked", result.stderr)
+
+    def test_missing_path_errors_name_the_path(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            environment = self.environment_for(directory)
+            missing = str(directory / "missing-input")
+            for command in (
+                ("scan", missing),
+                ("find", missing),
+                ("find", missing, "--query", "ext:md"),
+                ("review", missing),
+                ("duplicates", missing),
+                ("search", missing, "report"),
+                ("group", "list", missing),
+                ("registry", "analyze", "--path", missing),
+                ("registry", "import", "--csv", missing, "--group-id", "g", "--group-name", "G", "--output", str(directory / "r.json")),
+                ("fs", "index", missing, "--output", str(directory / "index.json")),
+                ("fs", "treemap", missing),
+                ("fs", "filter", missing),
+                ("fs", "duplicates", "scan", missing),
+                ("terminal", "render", missing),
+            ):
+                with self.subTest(command=command):
+                    result = self.run_kept(*command, environment=environment)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn("missing-input", result.stderr)
+
     def test_config_defaults_show_set_and_unset_without_yaml_editing(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             directory = Path(temporary_directory)

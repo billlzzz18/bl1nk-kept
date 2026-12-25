@@ -1813,6 +1813,7 @@ dependencies = [
 name = "kept-cli"
 version = "0.4.0"
 dependencies = [
+ "anstream",
  "anyhow",
  "clap",
  "clap_complete",

@@ -1,3 +1,7 @@
+// NOTE-001: ใช้ print macros ของ anstream ทั้ง crate เพราะของ std จะ panic เมื่อปลายทางปิด pipe เช่น `| head`
+#[macro_use]
+extern crate anstream;
+
 use clap::{CommandFactory, Parser, Subcommand};
 use std::path::PathBuf;
 
@@ -226,7 +230,7 @@ async fn main() -> anyhow::Result<()> {
         ),
         Commands::Completion { shell } => {
             let mut cmd = Cli::command();
-            generate_completion(&mut cmd, &shell);
+            print!("{}", generate_completion(&mut cmd, &shell));
         }
     }
 

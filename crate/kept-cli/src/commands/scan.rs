@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 
 use super::duplicates::handle_task_duplicates;
 use crate::helpers::{
-    default_scan_snapshot_path, is_interactive_terminal, parse_human_size, prompt_optional,
+    default_scan_snapshot_path, is_interactive_terminal, load_scan_snapshot, parse_human_size,
+    prompt_optional, scan_root,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,14 +93,13 @@ pub fn create_or_refresh_scan(
 ) -> anyhow::Result<TaskScanResult> {
     use kept_core::{
         PersistentScanSnapshot, ScanOptions, create_persistent_snapshot, plan_incremental_refresh,
-        scan_directory,
     };
 
     let options = ScanOptions {
         include_hidden,
         max_depth: None,
     };
-    let index = scan_directory(root, &options)?;
+    let index = scan_root(root, &options)?;
     let output = output.unwrap_or_else(|| default_scan_snapshot_path(&index.root));
     let previous = if output.is_file() {
         Some(serde_json::from_str::<PersistentScanSnapshot>(&std::fs::read_to_string(&output)?)?)
@@ -133,7 +133,7 @@ pub fn create_or_refresh_scan(
 }
 
 pub fn handle_task_find(request: FindRequest) -> anyhow::Result<()> {
-    use kept_core::{FileFilter, FilterSet, PersistentScanSnapshot, compile_query, filter_index};
+    use kept_core::{FileFilter, FilterSet, compile_query, filter_index};
 
     if let Some(q) = &request.query {
         let (compiled_filters, plan) = compile_query(q).map_err(anyhow::Error::msg)?;
@@ -150,20 +150,7 @@ pub fn handle_task_find(request: FindRequest) -> anyhow::Result<()> {
             return Ok(());
         }
 
-        let canonical_root = request.root.canonicalize()?;
-        let snapshot_path = request
-            .index
-            .unwrap_or_else(|| default_scan_snapshot_path(&canonical_root.display().to_string()));
-        let snapshot: PersistentScanSnapshot =
-            serde_json::from_str(&std::fs::read_to_string(&snapshot_path).map_err(|_| {
-                anyhow::anyhow!(
-                    "ยังไม่มี index สำหรับ '{}'; รัน kept scan <path> ก่อน",
-                    canonical_root.display()
-                )
-            })?)?;
-        if snapshot.root != canonical_root.display().to_string() {
-            anyhow::bail!("index ไม่ตรงกับ root ที่ร้องขอ; รัน kept scan <path> ใหม่");
-        }
+        let (_, _, snapshot) = load_scan_snapshot(&request.root, request.index)?;
 
         let records = filter_index(&snapshot.index, &compiled_filters);
         if request.json {
@@ -177,20 +164,7 @@ pub fn handle_task_find(request: FindRequest) -> anyhow::Result<()> {
         return Ok(());
     }
 
-    let canonical_root = request.root.canonicalize()?;
-    let snapshot_path = request
-        .index
-        .unwrap_or_else(|| default_scan_snapshot_path(&canonical_root.display().to_string()));
-    let snapshot: PersistentScanSnapshot =
-        serde_json::from_str(&std::fs::read_to_string(&snapshot_path).map_err(|_| {
-            anyhow::anyhow!(
-                "ยังไม่มี index สำหรับ '{}'; รัน kept scan <path> ก่อน",
-                canonical_root.display()
-            )
-        })?)?;
-    if snapshot.root != canonical_root.display().to_string() {
-        anyhow::bail!("index ไม่ตรงกับ root ที่ร้องขอ; รัน kept scan <path> ใหม่");
-    }
+    let (_, _, snapshot) = load_scan_snapshot(&request.root, request.index)?;
 
     let mut filters = Vec::new();
     if let Some(file_type) = request.file_type {
@@ -240,21 +214,7 @@ pub fn handle_task_review(
     index: Option<PathBuf>,
     interactive: bool,
 ) -> anyhow::Result<()> {
-    use kept_core::PersistentScanSnapshot;
-
-    let canonical_root = root.canonicalize()?;
-    let snapshot_path =
-        index.unwrap_or_else(|| default_scan_snapshot_path(&canonical_root.display().to_string()));
-    let snapshot: PersistentScanSnapshot =
-        serde_json::from_str(&std::fs::read_to_string(&snapshot_path).map_err(|_| {
-            anyhow::anyhow!(
-                "ยังไม่มี index สำหรับ '{}'; รัน kept scan <path> ก่อน",
-                canonical_root.display()
-            )
-        })?)?;
-    if snapshot.root != canonical_root.display().to_string() {
-        anyhow::bail!("index ไม่ตรงกับ root ที่ร้องขอ; รัน kept scan <path> ใหม่");
-    }
+    let (canonical_root, snapshot_path, snapshot) = load_scan_snapshot(&root, index)?;
 
     println!("{}", scan_review_summary(&snapshot.index));
     println!("{}", naming_review_summary(&snapshot.index));

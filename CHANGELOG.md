@@ -13,6 +13,7 @@
 - เทสต์ของ `kept` และ `bl1nk-kept-mcp` เป็น Rust ทั้งหมด (`crate/kept-cli/tests/public_cli.rs`, `crate/kept-mcp/tests/stdio_server.rs`) และไม่เขียนไฟล์ลงโฟลเดอร์ผู้ใช้
 - สคริปต์ใน `tools/` และในสกิลใช้ Bun แทน Python; `just check` และ workflow `release` ต้องมี Bun
 - Buildkite ตรวจคุณภาพโค้ดที่เดียว GitHub Actions สร้างไฟล์และออก release เท่านั้น
+- สกิลของ agent อยู่ใน `skills/` ที่เดียว `.claude/skills`, `.agents/skills` และ `.github/skills` เป็น symlink
 - `just package` บรรจุเฉพาะไฟล์ที่ commit แล้ว เดิมรวมไฟล์ที่ไม่ได้ commit เช่น `.env`
 
 ### Removed

@@ -38,6 +38,13 @@ just version-bump <semver>
 just package
 ```
 
+สกิลของ agent อยู่ใน `skills/` ที่เดียว ส่วน `.claude/skills`, `.agents/skills` และ `.github/skills` เป็น symlink บน Windows ให้เปิด Developer Mode แล้วรัน:
+
+```bash
+git config core.symlinks true
+git checkout HEAD -- .claude/skills .agents/skills .github/skills
+```
+
 ---
 
 ## 3. กฎการเขียนโค้ดและการทดสอบ (Engineering Standards)

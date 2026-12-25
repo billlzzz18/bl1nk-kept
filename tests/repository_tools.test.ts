@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { updateVersion } from "../tools/bump_version";
@@ -9,6 +9,7 @@ import { findVersionContractErrors } from "../tools/check_version_contract";
 import { normalizeDirectory } from "../tools/fix_line_endings";
 import { createSourceArchive } from "../tools/package_source";
 import { validateReleaseTag } from "../tools/release_contract";
+import { repositoryRoot } from "../tools/workspace";
 
 let root: string;
 beforeEach(() => {
@@ -27,6 +28,13 @@ function writeWorkspace(version: string): void {
   write("SPEC.md", `**Workspace package version:** \`${version}\`\n`);
   write("CHANGELOG.md", `# Changelog\n\n## [Unreleased]\n\n## [${version}]\n`);
 }
+
+test.each([".claude", ".agents", ".github"])("%s/skills links to the shared skills", (agent) => {
+  // ถ้าล้มบน Windows ให้ดูวิธีเปิด symlink ใน CONTRIBUTING.md
+  expect(realpathSync(join(repositoryRoot, agent, "skills"))).toBe(
+    realpathSync(join(repositoryRoot, "skills")),
+  );
+});
 
 test("link checker reports only missing local Markdown targets", () => {
   write("SPEC.md", "# spec\n");

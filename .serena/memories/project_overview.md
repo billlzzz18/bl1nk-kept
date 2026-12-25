@@ -15,7 +15,7 @@ The project follows a strict single-responsibility separation across crates:
 ## 3. Key Architectural Boundaries & Invariants
 
 - **Draft-07 JSON Schema Contract**: `schema/keyword-registry.schema.json` is pinned to Draft-07 JSON Schema format (using `schemars = "=0.8.22"`). Drift is strictly checked via `just schema-check`. <!-- rumdl-disable-line line-length -->
-- **Docs Directory Constraint**: `docs/adr/` is the ONLY active subtree allowed in `docs/`. Architectural diagrams and exports live in `diagrams/`. <!-- rumdl-disable-line line-length -->
+- **Docs Directory Constraint**: `docs/adr/` is the ONLY active subtree allowed in `docs/`. <!-- rumdl-disable-line line-length -->
 - **User Config**: `config.yaml` is user-owned and never rewritten implicitly. Defaults are broad, and scopes must be absolute paths chosen by the user. <!-- rumdl-disable-line line-length -->
 - **No Unapproved Mutations**: Destructive file operations (e.g. rename, delete, duplicate trash/rollback) remain strictly guarded under approval boundaries. <!-- rumdl-disable-line line-length -->
 

@@ -54,7 +54,7 @@ notify = "8"
 pmcp = "2.10"
 
 # SQZ Engine (reference only — functions ported into kept-core)
-# Source: D:\01work\Active\references\campbellr\sqz
+# Source: campbellr/sqz
 
 # Grammar types (keyword validation, naming profiles, config resolution)
 kept-grammars = { path = "crate/kept-grammars" }

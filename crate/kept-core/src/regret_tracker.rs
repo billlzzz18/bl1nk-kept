@@ -1,5 +1,5 @@
 /// Compression Regret Tracker — ported from SQZ regret_tracker.rs
-/// Source: D:\01work\Active\references\campbellr\sqz\sqz_engine\src\regret_tracker.rs
+/// Source: campbellr/sqz/sqz_engine/src/regret_tracker.rs
 ///
 /// Learns from compression mistakes to improve future decisions per-file.
 /// When content is re-read or information is lost, that's a "regret event."

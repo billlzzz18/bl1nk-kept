@@ -109,7 +109,7 @@ static AMBIGUOUS_TERMS: &[(&str, &[&str], &str)] = &[
 static IMPLICIT_WIDER_SCOPES: &[&str] = &["/", "~", "$HOME", "", "."];
 
 /// Judge admission engine — ported from SQZ ConfidenceRouter + CacheManager.
-/// Source: D:\01work\Active\references\campbellr\sqz\sqz_engine\src\confidence_router.rs
+/// Source: campbellr/sqz/sqz_engine/src/confidence_router.rs
 pub struct Judge {
     registry: ContextRegistry,
     // NOTE-006: ตัวกรอง correction ledger เป็น optional เพื่อไม่ให้ Judge::new() เดิม break

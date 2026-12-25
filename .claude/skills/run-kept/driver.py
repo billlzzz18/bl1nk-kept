@@ -1,10 +1,11 @@
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
-KEPT = ROOT / "target" / "debug" / "kept.exe"
+KEPT = ROOT / "target" / "debug" / ("kept.exe" if os.name == "nt" else "kept")
 
 
 def run(*args):

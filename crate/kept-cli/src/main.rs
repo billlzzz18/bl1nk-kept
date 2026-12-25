@@ -310,7 +310,8 @@ mod tests {
         std::fs::write(root.join("report.pdf"), "fixture").expect("fixture file must be written");
         let options = ScanOptions::default();
         let index = scan_directory(&root, &options).expect("fixture must scan");
-        let snapshot_path = default_scan_snapshot_path(&index.root);
+        let snapshot_path =
+            default_scan_snapshot_path(&index.root).expect("state directory must resolve");
         let previous = std::fs::read(&snapshot_path).ok();
         std::fs::create_dir_all(
             snapshot_path
@@ -358,7 +359,8 @@ mod tests {
         std::fs::write(root.join("report.pdf"), "fixture").expect("fixture file must be written");
         let options = ScanOptions::default();
         let index = scan_directory(&root, &options).expect("fixture must scan");
-        let snapshot_path = default_scan_snapshot_path(&index.root);
+        let snapshot_path =
+            default_scan_snapshot_path(&index.root).expect("state directory must resolve");
         let previous = std::fs::read(&snapshot_path).ok();
         std::fs::create_dir_all(
             snapshot_path
@@ -463,7 +465,8 @@ mod tests {
         std::fs::write(root.join("report.pdf"), "fixture").expect("fixture file must be written");
         let options = ScanOptions::default();
         let index = scan_directory(&root, &options).expect("fixture must scan");
-        let snapshot_path = default_scan_snapshot_path(&index.root);
+        let snapshot_path =
+            default_scan_snapshot_path(&index.root).expect("state directory must resolve");
         let previous = std::fs::read(&snapshot_path).ok();
         std::fs::create_dir_all(
             snapshot_path
@@ -550,7 +553,8 @@ mod tests {
             .expect("second fixture file must be written");
         let options = ScanOptions::default();
         let index = scan_directory(&root, &options).expect("fixture must scan");
-        let snapshot_path = default_scan_snapshot_path(&index.root);
+        let snapshot_path =
+            default_scan_snapshot_path(&index.root).expect("state directory must resolve");
         let previous = std::fs::read(&snapshot_path).ok();
         std::fs::create_dir_all(
             snapshot_path
@@ -878,7 +882,7 @@ mod tests {
     }
 
     #[test]
-    fn config_editor_defaults_to_nano_and_accepts_explicit_editor_path() {
+    fn config_editor_uses_platform_default_and_accepts_explicit_editor_path() {
         let editor = resolve_config_editor(None);
         assert!(!editor.as_os_str().is_empty());
         if let Some(configured) = std::env::var_os("KEPT_EDITOR") {

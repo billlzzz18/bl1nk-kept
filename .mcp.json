@@ -2,17 +2,17 @@
   "mcpServers": {
     "kept": {
       "type": "stdio",
-      "command": "./target/release/kept-mcp",
+      "command": "./target/release/bl1nk-kept-mcp",
       "args": []
     },
     "fff": {
       "type": "stdio",
-      "command": "C:\\Users\\Admin\\AppData\\Local\\fff-mcp\\bin\\fff-mcp.exe",
+      "command": "${LOCALAPPDATA}\\fff-mcp\\bin\\fff-mcp.exe",
       "args": []
     },
     "serena": {
       "type": "stdio",
-      "command": "C:\\Users\\Admin\\.local\\bin\\serena.exe",
+      "command": "${USERPROFILE}\\.local\\bin\\serena.exe",
       "args": [
         "start-mcp-server",
         "--context",
@@ -22,7 +22,7 @@
     },
     "sqz": {
       "type": "stdio",
-      "command": "C:\\Users\\Admin\\.cargo\\bin\\sqz-mcp.exe",
+      "command": "${USERPROFILE}\\.cargo\\bin\\sqz-mcp.exe",
       "args": [
         "--transport",
         "stdio"

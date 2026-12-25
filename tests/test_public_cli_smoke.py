@@ -502,6 +502,26 @@ class PublicCliSmokeTests(unittest.TestCase):
             self.assertIn(str(other), trash.stderr)
             self.assertTrue((other / "left.txt").is_file() and (other / "right.txt").is_file())
 
+    def test_scan_index_uses_a_stable_name_and_explicit_output_needs_no_home(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            environment = self.environment_for(directory)
+            environment["XDG_STATE_HOME"] = str(directory / "state")
+            root = directory / "workspace"
+            root.mkdir()
+            (root / "note.md").write_text("note", encoding="utf-8")
+            scan = self.run_kept("scan", str(root), "--json", environment=environment)
+            self.assertEqual(scan.returncode, 0, scan.stderr)
+            index = Path(json.loads(scan.stdout)["indexPath"])
+            self.assertEqual(len(index.stem), 64)
+            find = self.run_kept("find", str(root), "--json", environment=environment)
+            self.assertEqual(len(json.loads(find.stdout)), 1, find.stderr)
+
+            for name in ("XDG_STATE_HOME", "HOME", "LOCALAPPDATA", "TMPDIR"):
+                environment.pop(name, None)
+            fallback = self.run_kept("scan", str(root), "--output", str(directory / "out.json"), environment=environment)
+            self.assertEqual(fallback.returncode, 0, fallback.stderr)
+
     def test_config_defaults_show_set_and_unset_without_yaml_editing(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             directory = Path(temporary_directory)

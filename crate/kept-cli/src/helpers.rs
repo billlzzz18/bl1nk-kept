@@ -70,7 +70,7 @@ pub fn load_scan_snapshot(
         || format!("kept scan '{root_text}'"),
         |path| format!("kept scan '{root_text}' --output '{}'", path.display()),
     );
-    let snapshot_path = index.unwrap_or_else(|| default_scan_snapshot_path(&root_text));
+    let snapshot_path = index.map_or_else(|| existing_scan_snapshot_path(&root_text), Ok)?;
     let content = std::fs::read_to_string(&snapshot_path).with_context(|| {
         format!(
             "Cannot read index '{}' for '{root_text}'; to create one, run {rescan}",
@@ -90,7 +90,50 @@ pub fn load_scan_snapshot(
     Ok((canonical_root, snapshot_path, snapshot))
 }
 
-pub fn default_scan_snapshot_path(root: &str) -> PathBuf {
+/// Directory for scan state, chosen from the platform's own variables.
+fn scan_state_root(
+    windows: bool,
+    variable: impl Fn(&str) -> Option<OsString>,
+    home: Option<PathBuf>,
+) -> Option<PathBuf> {
+    let absolute = |name: &str| {
+        variable(name)
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+    };
+    absolute("XDG_STATE_HOME")
+        .or_else(|| windows.then(|| absolute("LOCALAPPDATA")).flatten())
+        .or_else(|| home.map(|home| home.join(".local").join("state")))
+}
+
+/// Path where a scan of `root` is written.
+pub fn default_scan_snapshot_path(root: &str) -> anyhow::Result<PathBuf> {
+    // NOTE-002: ห้ามถอยไปใช้โฟลเดอร์ temp เพราะระบบลบ index ทิ้งเองได้
+    let state_root =
+        scan_state_root(cfg!(windows), |name| std::env::var_os(name), std::env::home_dir())
+            .context(
+                "Cannot find a directory for scan indexes; to choose one, set XDG_STATE_HOME",
+            )?;
+    let key = kept_core::context::ContextRegistry::sha256_hex(root.as_bytes());
+    Ok(state_root
+        .join("kept")
+        .join("scans")
+        .join(format!("{key}.json")))
+}
+
+/// Path of the existing scan of `root`, including one written by an older version.
+pub fn existing_scan_snapshot_path(root: &str) -> anyhow::Result<PathBuf> {
+    let current = default_scan_snapshot_path(root)?;
+    let legacy = legacy_scan_snapshot_path(root);
+    Ok(if !current.is_file() && legacy.is_file() {
+        legacy
+    } else {
+        current
+    })
+}
+
+// NOTE-003: ตำแหน่งและชื่อไฟล์ของ kept <= 0.4.0 ใช้อ่านอย่างเดียว การสแกนครั้งถัดไปจะเขียนที่ใหม่
+fn legacy_scan_snapshot_path(root: &str) -> PathBuf {
     use std::hash::{Hash, Hasher};
 
     let state_root = std::env::var_os("XDG_STATE_HOME")
@@ -105,10 +148,13 @@ pub fn default_scan_snapshot_path(root: &str) -> PathBuf {
         .join(format!("{:016x}.json", hasher.finish()))
 }
 
+// NOTE-004: Windows ไม่มี nano ติดมากับเครื่อง
+pub const DEFAULT_EDITOR: &str = if cfg!(windows) { "notepad" } else { "nano" };
+
 pub fn resolve_config_editor(explicit_editor: Option<OsString>) -> OsString {
     explicit_editor
         .or_else(|| std::env::var_os("KEPT_EDITOR"))
-        .unwrap_or_else(|| OsString::from("nano"))
+        .unwrap_or_else(|| OsString::from(DEFAULT_EDITOR))
 }
 
 pub fn editor_is_available(editor: &OsStr) -> bool {
@@ -178,4 +224,54 @@ pub fn parse_map_field<'a>(field: &'a str, prefix: &str) -> anyhow::Result<&'a s
         .strip_prefix(prefix)
         .filter(|key| !key.trim().is_empty())
         .ok_or_else(|| anyhow::anyhow!("field ต้องอยู่ในรูปแบบ {prefix}<name>"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn state_root(
+        windows: bool,
+        variables: &[(&str, &str)],
+        home: Option<&str>,
+    ) -> Option<PathBuf> {
+        scan_state_root(
+            windows,
+            |name| {
+                variables
+                    .iter()
+                    .find(|(key, _)| *key == name)
+                    .map(|(_, value)| OsString::from(value))
+            },
+            home.map(PathBuf::from),
+        )
+    }
+
+    #[test]
+    fn scan_state_never_falls_back_to_a_temporary_directory() {
+        // NOTE-005: ใช้ path จริงของเครื่องที่รันเทสต์ เพราะ is_absolute ต่างกันตามระบบ
+        let absolute = std::env::current_dir().expect("current directory must exist");
+        let absolute = absolute.to_str().expect("current directory must be UTF-8");
+        let local = [("LOCALAPPDATA", absolute)];
+
+        assert_eq!(state_root(true, &local, Some("home")), Some(PathBuf::from(absolute)));
+        assert_eq!(
+            state_root(false, &local, Some("home")),
+            Some(PathBuf::from("home").join(".local").join("state"))
+        );
+        assert_eq!(
+            state_root(true, &[("XDG_STATE_HOME", absolute)], None),
+            Some(PathBuf::from(absolute))
+        );
+        assert_eq!(state_root(true, &[("XDG_STATE_HOME", "relative")], None), None);
+    }
+
+    #[test]
+    fn scan_snapshot_name_is_stable() {
+        let path = default_scan_snapshot_path("/work").expect("state directory must resolve");
+        assert_eq!(
+            path.file_name().and_then(OsStr::to_str),
+            Some("0c9a453fad615c83c57d57c2b2be05fa938f0791d7624db43827a033227bf78b.json")
+        );
+    }
 }

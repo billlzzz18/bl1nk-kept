@@ -5,8 +5,9 @@ use std::path::{Path, PathBuf};
 
 use super::duplicates::handle_task_duplicates;
 use crate::helpers::{
-    default_scan_snapshot_path, is_interactive_terminal, load_scan_snapshot, parse_human_size,
-    parse_scan_snapshot, prompt_optional, read_input_file, scan_root,
+    default_scan_snapshot_path, existing_scan_snapshot_path, is_interactive_terminal,
+    load_scan_snapshot, parse_human_size, parse_scan_snapshot, prompt_optional, read_input_file,
+    scan_root,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -98,9 +99,14 @@ pub fn create_or_refresh_scan(
         max_depth: None,
     };
     let index = scan_root(root, &options)?;
-    let output = output.unwrap_or_else(|| default_scan_snapshot_path(&index.root));
-    let previous = if output.is_file() {
-        Some(parse_scan_snapshot(&output, &read_input_file(&output)?)?)
+    let (previous_path, output) = match output {
+        Some(output) => (output.clone(), output),
+        None => {
+            (existing_scan_snapshot_path(&index.root)?, default_scan_snapshot_path(&index.root)?)
+        }
+    };
+    let previous = if previous_path.is_file() {
+        Some(parse_scan_snapshot(&previous_path, &read_input_file(&previous_path)?)?)
     } else {
         None
     };

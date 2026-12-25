@@ -49,7 +49,7 @@ pub fn doctor_editor_at(editor: OsString) -> DoctorReport {
                 code: "CONFIG_EDITOR_MISSING",
                 status: DoctorStatus::Error,
                 message: format!("config editor ไม่พบ: '{}'", Path::new(&editor).display()),
-                remediation: "Install nano with your OS package manager, or set KEPT_EDITOR to an editor executable path",
+                remediation: "Set KEPT_EDITOR to an editor executable path, or install the default editor (notepad on Windows, nano elsewhere)",
             }],
         }
     }

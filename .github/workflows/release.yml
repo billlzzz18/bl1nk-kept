@@ -1,3 +1,4 @@
+# NOTE-001: สร้างไฟล์และออก release เท่านั้น การตรวจคุณภาพโค้ดอยู่ใน .buildkite/pipeline.yml
 name: release
 
 on:
@@ -60,17 +61,9 @@ jobs:
           path: dist/mcp
           merge-multiple: true
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-
-      - uses: Swatinem/rust-cache@v2
-
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.5"
-
-      - uses: extractions/setup-just@v3
 
       - name: Collect prior release versions
         env:
@@ -91,9 +84,6 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: bun tools/release_contract.ts --tag "$TAG" --existing-tags-file "$RUNNER_TEMP/existing-release-tags.txt"
-
-      - name: Verify project quality
-        run: just check
 
       - name: Build release source archives
         run: bun tools/package_source.ts

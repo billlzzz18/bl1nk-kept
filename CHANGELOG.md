@@ -12,6 +12,7 @@
 ### Changed
 - เทสต์ของ `kept` และ `bl1nk-kept-mcp` เป็น Rust ทั้งหมด (`crate/kept-cli/tests/public_cli.rs`, `crate/kept-mcp/tests/stdio_server.rs`) และไม่เขียนไฟล์ลงโฟลเดอร์ผู้ใช้
 - สคริปต์ใน `tools/` และในสกิลใช้ Bun แทน Python; `just check` และ workflow `release` ต้องมี Bun
+- Buildkite ตรวจคุณภาพโค้ดที่เดียว GitHub Actions สร้างไฟล์และออก release เท่านั้น
 - `just package` บรรจุเฉพาะไฟล์ที่ commit แล้ว เดิมรวมไฟล์ที่ไม่ได้ commit เช่น `.env`
 
 ### Removed
@@ -19,7 +20,7 @@
 - ลบ crate `kept-doc`, คำสั่ง `kept convert` และ `kept doc` และ MCP tools งานเอกสาร 19 ตัว (`search_documents`, `convert_document`, `convert_table`, `diff_document`, `diff_table`, `parse_markdown`, `to_markdown`, `convert_md_to_ir`, `convert_ir_to_md`, `list_platforms`, `csv_to_ir`, `ir_to_csv`, `list_lark_platforms` และกลุ่ม Notion 6 ตัว) เพราะแยกงานเอกสารออกจาก workspace นี้แล้ว
 
 ### Fixed
-- Release: workflow ติดตั้ง `just` ก่อนรัน `just check` เดิมล้มเหลวที่ขั้นนี้ทุกครั้ง
+- Buildkite: รันการตรวจจริง เดิมทุกขั้นถูกข้ามเพราะใส่ข้อความใน `skip`
 - CLI: ผลสแกนไม่ถูกเก็บใน temp อีก ค่าเริ่มต้นบน Windows คือ `%LOCALAPPDATA%\kept\scans` และชื่อไฟล์ใช้ SHA-256 จึงไม่เปลี่ยนตามรุ่น Rust; index เดิมยังอ่านได้
 - CLI: editor เริ่มต้นบน Windows คือ `notepad`
 - Corpus: ปิดบังชื่อผู้ใช้ใน path ของ Windows และ macOS เดิมปิดเฉพาะ `/home/`

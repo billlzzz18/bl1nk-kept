@@ -15,7 +15,7 @@ Read repository instructions, user constraints, root README, backlog, changelog,
 
 Do not ask the user to reconfirm facts already stated. Make ordinary organization decisions from those requirements. Ask only when a requested destructive mutation, a credential, or an irreconcilable product decision is genuinely unresolved.
 
-Use `scripts/repository_inventory.ts <repo-root>` as a read-only first pass. Load `references/operating-layout.md` before proposing or applying moves.
+Use `.claude/skills/repository-operating-recovery/scripts/repository_inventory.ts <repo-root>` as a read-only first pass. Load `references/operating-layout.md` before proposing or applying moves.
 
 ## Mandatory workflow
 
@@ -84,7 +84,7 @@ Do not replace a research-derived master plan with a narrow subplan. Keep every 
 
 ## Resources
 
-- `scripts/repository_inventory.ts`: read-only JSON inventory.
+- `.claude/skills/repository-operating-recovery/scripts/repository_inventory.ts`: read-only JSON inventory.
 - `references/operating-layout.md`: retention and placement policy.
 - `templates/AGENTS.md.template`: agent handoff entrypoint.
 - `templates/Justfile.template`: task runner contract for a Rust repository with generated schemas and benchmark charts.

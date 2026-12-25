@@ -21,7 +21,7 @@ description: ใช้ก่อนแก้โค้ดใน repo bl1nk-kept �
 
 ผล simulate เป็นคำตอบเพราะไม่มีอะไรถูกแก้ ส่วน `Applied duplicate mutation` เป็นคำบรรยายเพราะคำตอบคือไฟล์ที่เปลี่ยนไปแล้ว
 
-โค้ดเดิมพิมพ์ทุกอย่างลง stdout เมื่อย้ายบรรทัดไหนไป stderr ให้แก้ `tests/test_public_cli_smoke.py` ที่ตรวจบรรทัดนั้นในรอบเดียวกัน
+โค้ดเดิมพิมพ์ทุกอย่างลง stdout เมื่อย้ายบรรทัดไหนไป stderr ให้แก้ `crate/kept-cli/tests/public_cli.rs` ที่ตรวจบรรทัดนั้นในรอบเดียวกัน
 
 ## JSON Mode
 
@@ -129,7 +129,7 @@ anyhow::bail!("Cannot read index '{path}' for '{root}'; to create one, run kept 
 cargo build -p kept-cli
 KEPT=target/debug/kept
 set -o pipefail   # ให้เห็น exit code ของ kept ไม่ใช่ของตัว parse
-$KEPT <command> --json </dev/null | python3 -m json.tool >/dev/null   # JSON ก้อนเดียว
+$KEPT <command> --json </dev/null | bun -e 'await Bun.stdin.json()'   # JSON ก้อนเดียว
 $KEPT <command> </dev/null 2>/dev/null                               # stdout เหลือเฉพาะคำตอบ
 $KEPT <command> </dev/null | head -1; echo "${PIPESTATUS[0]}"        # ต้องไม่ใช่ 101
 just cli-smoke

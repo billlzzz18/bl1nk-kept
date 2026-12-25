@@ -26,8 +26,8 @@ Always verify code changes with `just check`, which executes:
 2. `fmt`: `cargo fmt --all -- --check`
 3. `test`: `cargo test --workspace`
 4. `clippy`: `cargo clippy --workspace --all-targets -- -D warnings`
-5. `repo-contract`: `python -m unittest tests/test_repository_contract.py tests/test_repository_tools.py`
-6. `cli-smoke`: `cargo build -q -p kept-cli --bin kept && python -m unittest tests/test_public_cli_smoke.py`
-7. `schema-check`: Ensures Rust type schema matches `schema/keyword-registry.schema.json`
-8. `links`: `python tools/check_markdown_links.py`
-9. `version-check`: `python tools/check_version_contract.py`
+5. `repo-contract`: `bun test tests/`
+6. `schema-check`: Ensures Rust type schema matches `schema/keyword-registry.schema.json`
+7. `links`: `bun tools/check_markdown_links.ts`
+8. `version-check`: `bun tools/check_version_contract.ts`
+9. `note-comments`: `bun tools/check_note_comments.ts`

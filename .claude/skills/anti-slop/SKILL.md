@@ -46,12 +46,12 @@ Run detection scripts or manual pattern matching:
 
 **Text:**
 ```bash
-python scripts/detect_slop.py <file> [--verbose]
+bun scripts/detect_slop.ts <file> [--verbose]
 ```
 
 **Rust code:**
 ```bash
-python scripts/detect_code_slop.py <file.rs> [--verbose]
+bun scripts/detect_code_slop.ts <file.rs> [--verbose]
 ```
 
 **Manual:** Read `references/text-patterns.md`, `references/code-patterns.md`, or `references/design-patterns.md` for pattern catalogs.
@@ -204,6 +204,6 @@ Example:
 
 | Script | Purpose | Mode |
 |--------|---------|------|
-| `detect_slop.py` | Text slop detection | all modes |
-| `detect_code_slop.py` | Rust AST analysis | full/ultra |
-| `clean_slop.py` | Automated text cleanup | full/ultra |
+| `detect_slop.ts` | Text slop detection | all modes |
+| `detect_code_slop.ts` | Rust AST analysis | full/ultra |
+| `clean_slop.ts` | Automated text cleanup | full/ultra |

@@ -133,9 +133,9 @@ gantt
 2. **Quality Checks:**
    - รัน `cargo check --workspace` เพื่อยืนยันความถูกต้องของ types
    - รัน `cargo test --workspace` เพื่อยืนยันว่าไม่มี regression
-   - รัน `tools/check_markdown_links.py` เพื่อตรวจสอบลิงก์ในเอกสาร
+   - รัน `just links` เพื่อตรวจสอบลิงก์ในเอกสาร
 3. **Pre-commit Gate:**
-   - ทุก commit ต้องผ่านสคริปต์ `tools/pre_commit_hook.py` (หรือ `just check`) ภายในเวลาไม่เกิน 1 วินาที
+   - ทุก commit ต้องผ่าน `just check`
 
 ---
 

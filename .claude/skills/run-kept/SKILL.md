@@ -1,6 +1,6 @@
 ---
 name: run-kept
-description: Use when building, running, testing, or smoke-testing the kept CLI. Covers cargo build, CLI commands, workspace tests, and driver-based smoke flow.
+description: Use when building, running, testing, or smoke-testing the kept CLI. Covers cargo build, CLI commands, workspace tests, and the smoke tests.
 triggers:
   - run kept
   - build kept
@@ -19,17 +19,17 @@ output-format: |
 
 # Run kept
 
-Paths relative to repository root. `kept` is a Rust CLI; use driver for build and real command smoke flow.
+Paths relative to repository root. `kept` is a Rust CLI; use `just cli-smoke` for the build and the real command smoke flow.
 
 ## Agent path
 
 Run:
 
 ```powershell
-python .claude/skills/run-kept/driver.py
+just cli-smoke
 ```
 
-Driver builds `kept`, runs `--help`, creates a temporary fixture, runs `scan` and `find`, checks exit codes and output, then removes fixture.
+This builds `kept` and runs the real binary through every public command in temporary directories. The tests are in `crate/kept-cli/tests/public_cli.rs`.
 
 ## Direct commands
 

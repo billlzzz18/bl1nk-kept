@@ -18,7 +18,7 @@
 
 ## 2. คำสั่งจำเป็นในการพัฒนา (Workflow Commands)
 
-ใช้ `just` เป็น task runner หลักของโปรเจกต์:
+ใช้ `just` เป็น task runner หลักของโปรเจกต์ และต้องมี [Bun](https://bun.sh) สำหรับสคริปต์ใน `tools/`:
 
 ```bash
 # ตรวจสอบคุณภาพทั้งหมดก่อน commit (Format, Lint, Tests, Contracts, Schema)

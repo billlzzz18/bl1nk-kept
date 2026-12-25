@@ -12,9 +12,10 @@ A complete Claude Code skill package containing:
   - `text-patterns.md`: Natural language slop patterns (5.5KB)
   - `code-patterns.md`: Programming antipatterns (9.5KB)
   - `design-patterns.md`: Visual/UX design slop patterns (10KB)
-- **2 Python Scripts**:
-  - `detect_slop.py`: Automated slop detection for text files
-  - `clean_slop.py`: Automated slop cleanup with safety features
+- **3 Bun Scripts**:
+  - `detect_slop.ts`: Automated slop detection for text files
+  - `clean_slop.ts`: Automated slop cleanup with safety features
+  - `detect_code_slop.ts`: Rust code slop detection from the syntax tree
 
 ### 2. CLAUDE.md Updates (`CLAUDE_MD_UPDATES.md`)
 Proposed system-level integration updates including:
@@ -57,24 +58,24 @@ Proposed system-level integration updates including:
 
 2. **Test the detection script:**
    ```bash
-   python scripts/detect_slop.py your_file.txt
+   bun scripts/detect_slop.ts your_file.txt
    ```
 
 3. **Preview cleanup:**
    ```bash
-   python scripts/clean_slop.py your_file.txt
+   bun scripts/clean_slop.ts your_file.txt
    ```
 
 ### Basic Usage
 
 **Detect slop in a text file:**
 ```bash
-python scripts/detect_slop.py article.md --verbose
+bun scripts/detect_slop.ts article.md --verbose
 ```
 
 **Clean up slop (with backup):**
 ```bash
-python scripts/clean_slop.py article.md --save
+bun scripts/clean_slop.ts article.md --save
 ```
 
 **Ask Claude to use the skill:**
@@ -88,7 +89,7 @@ python scripts/clean_slop.py article.md --save
 
 ### Text Analysis
 
-The `detect_slop.py` script analyzes text files and provides:
+The `detect_slop.ts` script analyzes text files and provides:
 
 **Slop Score (0-100):**
 - 0-20: Low slop (authentic writing)
@@ -123,29 +124,29 @@ Assessment: 🚨 High slop detected
 
 ### Text Cleanup
 
-The `clean_slop.py` script automatically removes common patterns:
+The `clean_slop.ts` script automatically removes common patterns:
 
 **Preview mode (default):**
 ```bash
-python scripts/clean_slop.py article.md
+bun scripts/clean_slop.ts article.md
 # Shows what would change without modifying file
 ```
 
 **Save mode (creates backup):**
 ```bash
-python scripts/clean_slop.py article.md --save
+bun scripts/clean_slop.ts article.md --save
 # Creates article.md.backup and overwrites original
 ```
 
 **Aggressive mode:**
 ```bash
-python scripts/clean_slop.py article.md --save --aggressive
+bun scripts/clean_slop.ts article.md --save --aggressive
 # More aggressive cleanup, may slightly change meaning
 ```
 
 **Custom output:**
 ```bash
-python scripts/clean_slop.py article.md --output cleaned_article.md
+bun scripts/clean_slop.ts article.md --output cleaned_article.md
 ```
 
 **What it cleans:**
@@ -300,9 +301,9 @@ User: "Can you review this article for AI slop?"
 
 Claude:
 1. Reads text-patterns.md for reference
-2. Runs detect_slop.py script
+2. Runs detect_slop.ts script
 3. Reviews findings manually
-4. Optionally runs clean_slop.py
+4. Optionally runs clean_slop.ts
 5. Provides manual cleanup recommendations
 6. Verifies final content quality
 ```
@@ -371,19 +372,19 @@ Claude:
 ## Technical Details
 
 ### Script Requirements
-- Python 3.6+
-- No external dependencies
+- Bun 1.2+
+- `detect_code_slop.ts` downloads `web-tree-sitter` and `tree-sitter-rust` on its first run; the other scripts have no dependencies
 - Works on Linux, macOS, Windows
 
 ### Script Architecture
 
-**detect_slop.py:**
+**detect_slop.ts:**
 - Pattern-based text analysis
 - Multiple slop categories
 - Configurable scoring
 - Detailed reporting
 
-**clean_slop.py:**
+**clean_slop.ts:**
 - Regex-based pattern replacement
 - Safe/aggressive modes
 - Backup creation
@@ -456,8 +457,8 @@ Screenshot of actual interface
 To extend the skill:
 
 1. **Add new patterns** to reference files
-2. **Update detection regex** in detect_slop.py
-3. **Add cleanup rules** to clean_slop.py
+2. **Update detection regex** in detect_slop.ts
+3. **Add cleanup rules** to clean_slop.ts
 4. **Test thoroughly** with real examples
 5. **Document patterns** with examples
 

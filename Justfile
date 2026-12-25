@@ -4,8 +4,6 @@ set shell := ["bash", "-cu"]
 [windows]
 set shell := ["powershell.exe", "-NoProfile", "-Command"]
 
-python := if os() == "windows" { "python" } else { "python3" }
-
 _default:
     @just --list
 
@@ -22,50 +20,46 @@ clippy:
     cargo clippy --workspace --all-targets -- -D warnings
 
 repo-contract:
-    {{python}} -m unittest discover -s tests -p test_repository_tools.py
+    bun test tests/
 
 cli-smoke:
-    cargo build -q -p kept-cli --bin kept
-    {{python}} -m unittest discover -s tests -p test_public_cli_smoke.py
+    cargo test -p kept-cli --test public_cli
 
 schema:
     cargo run -q -p kept-core --example export_schema > schema/keyword-registry.schema.json
 
 schema-check:
-    {{python}} -c "import subprocess, sys; out = subprocess.check_output(['cargo', 'run', '-q', '-p', 'kept-core', '--example', 'export_schema'], text=True); target = open('schema/keyword-registry.schema.json', encoding='utf-8').read(); sys.exit(0 if out.strip() == target.strip() else 1)"
-
-benchmark-chart:
-    {{python}} benchmarks/scripts/render_search_duplicate_chart.py benchmarks/data/search_duplicate_release.jsonl benchmarks/charts/search_duplicate_release.png
+    bun tools/check_schema.ts
 
 links:
-    {{python}} tools/check_markdown_links.py
+    bun tools/check_markdown_links.ts
 
 version-check:
-    {{python}} tools/check_version_contract.py
+    bun tools/check_version_contract.ts
 
 note-comments:
-    {{python}} tools/check_note_comments.py
+    bun tools/check_note_comments.ts
 
 # Bump the workspace version. With no argument it increments the patch release.
 version-bump new_version="":
-    {{python}} tools/bump_version.py {{new_version}}
+    bun tools/bump_version.ts {{new_version}}
 
 # Fix CRLF to LF line endings across source files
 fix-eol:
-    {{python}} tools/fix_line_endings.py
+    bun tools/fix_line_endings.ts
 
 # Check for any CRLF line endings
 check-eol:
-    {{python}} tools/fix_line_endings.py --check
+    bun tools/fix_line_endings.ts --check
 
 # Safe clean with confirmation
 clean:
     bash scripts/clean.sh
 
-check: fix-eol fmt test clippy repo-contract cli-smoke schema-check links version-check note-comments
+check: fix-eol fmt test clippy repo-contract schema-check links version-check note-comments
 
 package:
-    {{python}} tools/package_source.py
+    bun tools/package_source.ts
 
 image := "claude-container"
 prefix := "claude-"

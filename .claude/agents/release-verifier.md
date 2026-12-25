@@ -25,9 +25,9 @@ Verifier is release decision layer, not pre-commit replacement. Pre-commit remai
    - `cargo check --workspace`
    - `cargo test --workspace`
    - `cargo clippy --workspace --all-targets -- -D warnings`
-   - `python -m unittest tests/test_repository_contract.py tests/test_repository_tools.py`
-   - `python tools/check_version_contract.py`
-   - `python tools/check_markdown_links.py`
+   - `bun test tests/`
+   - `bun tools/check_version_contract.ts`
+   - `bun tools/check_markdown_links.ts`
    - schema contract command from `Justfile`
 9. If any check or documentation item fails, fix only files needed for release readiness, update `TODO.md`, rerun failed checks, then rerun full checklist. Maximum two fix/rerun cycles. If still failing, return FAIL.
 10. On PASS, write marker JSON to hook payload `marker` path:

@@ -858,7 +858,8 @@ mod anonymized_import_tests {
         for text in ["GET /users/42", "https://Users.example/a"] {
             assert_eq!(super::anonymize_text(text), text);
         }
-        assert_eq!(super::anonymize_text("https://Users/alice"), "https://Users/alice");
+        // NOTE-010: เลือกปิดบังเกินดีกว่าหลุด จึงยอมให้ URL ที่มี /Users/ ถูกปิดด้วย แต่ห้ามกินตัวท้ายของ https
+        assert_eq!(super::anonymize_text("https://Users/alice"), "https:/[HOME]");
     }
 }
 

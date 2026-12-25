@@ -76,7 +76,7 @@ let content = std::fs::read_to_string(path)
     .with_context(|| format!("Cannot read '{}'", path.display()))?;
 
 // GOOD
-anyhow::bail!("Cannot read index '{path}' for '{root}'; to create one, run kept scan '{root}'");
+anyhow::bail!("Cannot read index '{path}' for '{root}'; to create one, run kept scan '{root}' --output '{path}'");
 ```
 
 ใช้ตัวที่มีแล้วใน `crate/kept-cli/src/helpers.rs`: `read_input_file`, `scan_root`, `load_scan_snapshot`, `parse_scan_snapshot` ส่วน registry ใช้ `load_registry_for_group`

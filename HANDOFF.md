@@ -45,7 +45,7 @@
 | **Duplicate Verification** | ✅ ใช้งานได้จริง | ไพป์ไลน์ 4 ขั้นตอน (`size` → `partial SHA` → `full SHA` → `group`) |
 | **Config & Doctor** | ✅ ใช้งานได้จริง | สร้างและตรวจ `config.yaml` แบบ user-owned พร้อมระบบซ่อมแซม `--fix` |
 | **Terminal Runner** | ✅ ใช้งานได้จริง | รันโปรแกรมใน headless virtual 2D grid และคืนหน้าจอที่ collapse แล้ว |
-| **Core Grep Context Window** | ❌ **เป็นของปลอม (Fake)** | ฟังก์ชัน `filesystem_grep` และ `multi_grep` ใน MCP คืน `context_before` และ `context_after` เป็น `Vec::new()` (ได้แค่บรรทัดที่เจอ ไม่มีบริบทรอบข้าง) |
+| **Core Grep** | ✅ ใช้งานได้จริง | `filesystem_grep` และ `filesystem_multi_grep` ค้นทุกไฟล์ และคืนบริบท 2 บรรทัดก่อน/หลัง match |
 | **Watcher Auto-Recovery** | ❌ ยังขาดอยู่ | หาก Watcher หลุดหรือ crash ยังไม่มีตรรกะกู้คืนสถานะอัตโนมัติ |
 | **Semantic Search Wiring** | ⚠️ มีแต่ Flag | ตัวเลือกรัน `--semantic` และ `--hybrid` มีใน CLI แต่ท่อยังไม่ต่อเข้ากับโมเดลจริง |
 

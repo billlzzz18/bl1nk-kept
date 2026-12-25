@@ -66,10 +66,14 @@ pub fn load_scan_snapshot(
         .canonicalize()
         .with_context(|| format!("Cannot open directory '{}'", root.display()))?;
     let root_text = canonical_root.display().to_string();
+    let rescan = index.as_ref().map_or_else(
+        || format!("kept scan '{root_text}'"),
+        |path| format!("kept scan '{root_text}' --output '{}'", path.display()),
+    );
     let snapshot_path = index.unwrap_or_else(|| default_scan_snapshot_path(&root_text));
     let content = std::fs::read_to_string(&snapshot_path).with_context(|| {
         format!(
-            "Cannot read index '{}' for '{root_text}'; to create one, run kept scan '{root_text}'",
+            "Cannot read index '{}' for '{root_text}'; to create one, run {rescan}",
             snapshot_path.display()
         )
     })?;
@@ -78,7 +82,7 @@ pub fn load_scan_snapshot(
     for owner in [&snapshot.root, &snapshot.index.root] {
         if *owner != root_text {
             anyhow::bail!(
-                "Index '{}' belongs to '{owner}', not '{root_text}'; to index this directory, run kept scan '{root_text}'",
+                "Index '{}' belongs to '{owner}', not '{root_text}'; to index this directory, run {rescan}",
                 snapshot_path.display()
             );
         }

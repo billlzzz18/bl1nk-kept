@@ -475,7 +475,7 @@ class PublicCliSmokeTests(unittest.TestCase):
 
             missing = self.run_kept("find", str(root), "--index", str(directory / "typo.json"), environment=environment)
             self.assertEqual(missing.returncode, 1)
-            self.assertIn("typo.json", missing.stderr)
+            self.assertIn(f"--output '{directory / 'typo.json'}'", missing.stderr)
 
             simulate = self.run_kept(
                 "duplicates", str(root), "--index", str(index), "--json", "--action", "simulate", environment=environment

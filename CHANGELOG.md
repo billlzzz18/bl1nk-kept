@@ -8,6 +8,9 @@
 - MCP: tools `terminal_run` และ `terminal_render` บน `bl1nk-kept-mcp` สำหรับอ่านผลลัพธ์ process ในรูป rendered screen (geometry options: `columns`, `lines`, `history_lines`) — evidence: `kept-mcp` unit tests 5 cases (`mcp::tools::terminal::tests`) และ `SchemaBuilder::optional_integer_param` test ใน `mcp::core::tests`
 - `kept-core::terminal::runner` เป็น single owner ของ terminal runner logic (ใช้ร่วมโดย CLI และ MCP)
 
+### Removed
+- ลบ crate `kept-doc`, คำสั่ง `kept convert` และ `kept doc` และ MCP tools งานเอกสาร 19 ตัว (`search_documents`, `convert_document`, `convert_table`, `diff_document`, `diff_table`, `parse_markdown`, `to_markdown`, `convert_md_to_ir`, `convert_ir_to_md`, `list_platforms`, `csv_to_ir`, `ir_to_csv`, `list_lark_platforms` และกลุ่ม Notion 6 ตัว) เพราะแยกงานเอกสารออกจาก workspace นี้แล้ว
+
 ## [0.4.0] - 2026-09-10
 ### Changed
 - ลบ `panic!` ออกจาก production path ของ kept-doc: `DatabaseSchema::title()` เปลี่ยน signature จาก `Self` เป็น `Result<Self, SyncError>` (คืน `SyncError::ValidationError("Only one title property allowed per database")` เมื่อ schema มี title property อยู่แล้ว) พร้อม public rustdoc ภาษาอังกฤษ; builder นี้ไม่มี call site ภายนอก จึงไม่กระทบ contract อื่น — evidence: unit tests ใหม่ `sync::schema::tests::title_accepts_first_title_property` และ `sync::schema::tests::title_rejects_duplicate_title_property` (2/2 ผ่าน) พร้อม `cargo fmt --all -- --check` และ `cargo clippy --workspace -- -D warnings` ผ่าน

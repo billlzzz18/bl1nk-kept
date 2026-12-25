@@ -2,7 +2,6 @@
 
 pub mod agent;
 pub mod config;
-pub mod doc;
 pub mod doctor;
 pub mod duplicates;
 pub mod fs;
@@ -18,7 +17,6 @@ pub use config::{
     ScopeSettingCommands, config_field_default_value, handle_config, set_profile_field,
     unset_profile_field,
 };
-pub use doc::{DocCommands, handle_doc};
 pub use doctor::{
     DoctorFinding, DoctorReport, DoctorRunResult, DoctorStatus, InvalidConfigRepair,
     doctor_editor_at, handle_doctor, repair_invalid_config_at, repair_missing_config_at,

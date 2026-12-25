@@ -56,7 +56,6 @@ class PublicCliSmokeTests(unittest.TestCase):
             "find",
             "search",
             "group",
-            "convert",
             "setup",
             "config",
             "doctor",
@@ -71,7 +70,6 @@ class PublicCliSmokeTests(unittest.TestCase):
             ("scan", "--help"),
             ("find", "--help"),
             ("search", "--help"),
-            ("convert", "--help"),
             ("setup", "--help"),
             ("config", "--help"),
             ("config", "fields", "--help"),
@@ -527,16 +525,13 @@ class PublicCliSmokeTests(unittest.TestCase):
             self.assertEqual(removed.returncode, 0, removed.stderr)
             self.assertNotIn("currency", self.run_kept("group", "field", "list", str(registry_path), "finance", environment=environment).stdout)
 
-    def test_search_and_convert_public_commands(self) -> None:
+    def test_search_public_command(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             directory = Path(temporary_directory)
             environment = self.environment_for(directory)
             csv_path = directory / "keywords.csv"
             registry_path = directory / "registry.json"
-            markdown_path = directory / "source.md"
-            ir_path = directory / "result.json"
             csv_path.write_text("id,aliases\nreport,report|รายงาน\n", encoding="utf-8")
-            markdown_path.write_text("# Report\n\nBody\n", encoding="utf-8")
 
             imported = self.run_kept(
                 "registry",
@@ -565,13 +560,6 @@ class PublicCliSmokeTests(unittest.TestCase):
             )
             self.assertEqual(search.returncode, 0, search.stderr)
             self.assertTrue(any(result["id"] == "report" for result in json.loads(search.stdout)))
-
-            convert = self.run_kept("convert", str(markdown_path), str(ir_path), environment=environment)
-            self.assertEqual(convert.returncode, 0, convert.stderr)
-            self.assertTrue(ir_path.is_file())
-            document = json.loads(ir_path.read_text(encoding="utf-8"))
-            self.assertIn("metadata", document)
-            self.assertEqual(document["blocks"][0]["type"], "heading")
 
     def test_terminal_run_renders_child_output_and_mirrors_exit_code(self) -> None:
         environment = os.environ.copy()

@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
-description = "Unified bl1nk-kept MCP server exposing document and table tools over stdio"
+description = "Unified bl1nk-kept MCP server exposing filesystem, terminal, and diagram tools over stdio"
 
 [[bin]]
 name = "bl1nk-kept-mcp"
@@ -12,7 +12,6 @@ path = "src/main.rs"
 
 [dependencies]
 kept-core = { path = "../kept-core" }
-kept-doc = { path = "../kept-doc" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

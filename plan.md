@@ -23,13 +23,12 @@ flowchart TD
         Search["Hybrid Search Engine (BM25 + Bigram + Vector)"]
     end
 
-    subgraph Adapters ["Universal Adapters & Document IR"]
-        Doc["kept-doc (Universal IR: MD, NFM, DOCX, PDF)"]
+    subgraph Adapters ["Adapters"]
         Vault["kept-vault (Package Manager, Lockfile, Scripts)"]
     end
 
-    CLI --> FFF & Judge & Search & Vault & Doc
-    MCP --> FFF & Judge & Search & Vault & Doc
+    CLI --> FFF & Judge & Search & Vault
+    MCP --> FFF & Judge & Search & Vault
     FFF --> Registry
     AST --> Registry
     Registry --> Judge
@@ -38,7 +37,7 @@ flowchart TD
 
 1. **Context Intelligence Core:** ตรวจจับและนำเข้า context อย่างประหยัดโทเค็น ด้วยแนวทาง Observation-first ผ่าน `look` (สำรวจ outline) และ `view` (อ่านเนื้อหาจริง)
 2. **Context Admission & Judge Engine:** กรองและลด context ซ้ำซ้อนก่อนส่งต่อให้ LLM (`PASS`, `REFERENCE`, `DELTA`, `COMPRESS`)
-3. **Retrieval & Document Fidelity:** ระบบค้นหาแบบไฮบริด (BM25 + Thai Bigram Tokenizer + Vector embeddings/reranking) และ Universal Document IR
+3. **Retrieval:** ระบบค้นหาแบบไฮบริด (BM25 + Thai Bigram Tokenizer + Vector embeddings/reranking)
 4. **Vault & Ecosystem:** ตัวจัดการแพ็กเกจ Git สำหรับ vault, lockfile, และ script runtime ที่ปลอดภัย
 
 ---
@@ -58,8 +57,6 @@ gantt
     Intelligence Core & Admission       :p1, 2, 5
     section Phase 2
     Retrieval & Semantic Search         :p2, 5, 8
-    section Phase 3
-    Universal Document IR               :p3, 8, 11
     section Phase 4
     Vault & Ecosystem Expansion         :p4, 11, 14
 ```
@@ -102,16 +99,6 @@ gantt
   - **Unified Retrieval Planner:** ระบบ route query อัตโนมัติ (`exact` → grep, `path` → fuzzy, `concept` → BM25, `semantic` → vector)
 - **Exit Gate:** คำสั่ง `kept search` สามารถคืนผลลัพธ์แบบผสมผสาน (Hybrid Score) ได้แม่นยำ รวดเร็ว และคืนค่าในรูปแบบ `Observation` กลาง
 
-### Phase 3: Universal Document IR & Adapters (P1 Priority)
-
-*เป้าหมาย: รองรับการอ่าน ตรวจสอบ และแปลงเอกสารหลากฟอร์แมตเข้าสู่โมเดลกลาง (Universal IR)*
-
-- **Scope & Deliverables:**
-  - **Universal IR Core (`kept-doc`):** พัฒนาโครงสร้างข้อมูลกลางสำหรับ Markdown, GFM, และ NFM (Notion Flavored Markdown)
-  - **Document Converters:** รองรับการแปลงไป-มาระหว่าง Markdown, DOCX และ HTML
-  - **PDF Inspector Adapter:** เพิ่มความสามารถในการตรวจสอบ metadata และโครงสร้างข้อความของไฟล์ PDF (Native Text)
-- **Exit Gate:** คำสั่ง `kept doc inspect` และ `kept doc convert` ผ่าน regression test กับชุด fixture เอกสารจริง
-
 ### Phase 4: Vault & Ecosystem Expansion (P2 Priority)
 
 *เป้าหมาย: สร้างระบบจัดการแพ็กเกจ vault สคริปต์อัตโนมัติ และการเชื่อมต่อภายนอก*
@@ -119,9 +106,8 @@ gantt
 - **Scope & Deliverables:**
   - **Package Manager (`kept-vault`):** พัฒนาระบบ `kept.toml` manifest, dependency resolver จาก Git repository, และ deterministic `kept.lock`
   - **Secure Script Runtime:** ระบบรันสคริปต์ hook หรือ workflow ใน vault ภายใต้การจำกัดสิทธิ์ (Sandboxing / Resource limits)
-  - **Notion Safe Sync:** ตัวประสานข้อมูล (Reconciler) สองทางระหว่าง local markdown กับ Notion workspace แบบปลอดภัย
   - **Interactive TUI:** อินเทอร์เฟซ terminal แบบ interactive สำหรับการสำรวจ context และจัดการ duplicate files
-- **Exit Gate:** คำสั่ง `kept install`, `kept run`, และ `kept sync` ใช้งานได้สมบูรณ์และมีตัวอย่าง smoke tests รองรับ
+- **Exit Gate:** คำสั่ง `kept install` และ `kept run` ใช้งานได้สมบูรณ์และมีตัวอย่าง smoke tests รองรับ
 
 ---
 
@@ -133,8 +119,7 @@ gantt
 | **M1: FFF & AST Core** | FFF engine stabilization, Tree-sitter symbol extraction, Target URI | P0 | M0 |
 | **M2: Judge Admission** | ContextRegistry (SQLite), Judge Engine (`PASS`/`REF`/`DELTA`/`COMPRESS`) | P0 | M1 |
 | **M3: Hybrid Retrieval** | BM25 indexer, Thai Bigram tokenizer, Vector search integration | P1 | M2 |
-| **M4: Document IR** | `kept-doc` Universal IR, Markdown/DOCX/PDF adapters | P1 | M1 |
-| **M5: Vault Ecosystem** | `kept-vault` package manager, Git resolver, lockfile, Notion safe sync | P2 | M3, M4 |
+| **M5: Vault Ecosystem** | `kept-vault` package manager, Git resolver, lockfile | P2 | M3 |
 
 ---
 
@@ -168,16 +153,6 @@ gantt
 | Gold corpus allocation | แหล่งข้อมูล public/licensed และ provenance rules | 10K review corpus |
 | Review process for conflicting reviews | Review batch ที่มี accepted/rejected/uncertain จริง | dictionary materialization |
 | Baseline retention & correction record schema | สถานการณ์ผลถูก supersede พร้อม run ที่ comparable/incomparable | gain scoreboard |
-
-### PDF Adapter
-
-| Issue Under Investigation | Required Information Before Decision | Impacted Area |
-|---|---|---|
-| Version, license, and Cargo feature graph for `pdf-inspector` | การตรวจสอบ dependency audit ของ release ที่เลือก | adapter dependency declaration |
-| Source metadata schema in Universal IR | Fixture ที่ backward-compatible และ conversion round-trip | document model migration |
-| Public PDF test fixtures | ชุดไฟล์ PDF native-text, scanned, mixed, malformed | acceptance tests (`kept-doc`) |
-| Local OCR engine & model policy | Checksum, cache, resource limit และความยินยอมจากผู้ใช้ | optional OCR workflow |
-| CLI output format | Inspection/report review พร้อม page diagnostics | `kept doc inspect-pdf` |
 
 ### Benchmark Expansion
 

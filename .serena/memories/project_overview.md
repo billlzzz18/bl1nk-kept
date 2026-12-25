@@ -2,15 +2,14 @@
 
 ## 1. Project Purpose & Role
 
-`bl1nk-kept` is a high-performance Rust workspace and task-first CLI tool (`kept`) for inspecting keywords, filesystems, duplicate files, and offline documents through a unified evidence-based architecture. <!-- rumdl-disable-line line-length -->
+`bl1nk-kept` is a high-performance Rust workspace and task-first CLI tool (`kept`) for inspecting keywords, filesystems, and duplicate files through a unified evidence-based architecture. <!-- rumdl-disable-line line-length -->
 
 ## 2. Workspace Crate Architecture
 
 The project follows a strict single-responsibility separation across crates:
 
 - **`crate/kept-core`**: Core domain logic, FQL query engine, persistent scan index, search engine (BM25, Thai bigram tokenization, n-gram fuzzy matching), duplicate detection pipeline, and data foundation contracts. <!-- rumdl-disable-line line-length -->
-- **`crate/kept-doc`**: Pure library for offline document conversion through Universal IR, Notion-flavored Markdown (NFM), frontmatter metadata, and sync models. **Must not contain any binary targets.** <!-- rumdl-disable-line line-length -->
-- **`crate/kept-cli`**: The user-facing binary (`kept`) providing task-first commands (`scan`, `find`, `review`, `duplicates`, `search`, `convert`, `config`, `doctor`, `group`). <!-- rumdl-disable-line line-length -->
+- **`crate/kept-cli`**: The user-facing binary (`kept`) providing task-first commands (`scan`, `find`, `review`, `duplicates`, `search`, `config`, `doctor`, `group`). <!-- rumdl-disable-line line-length -->
 - **`crate/kept-mcp`**: Dedicated binary crate (`bl1nk-kept-mcp`) providing the Model Context Protocol (MCP) server for AI assistants. <!-- rumdl-disable-line line-length -->
 
 ## 3. Key Architectural Boundaries & Invariants

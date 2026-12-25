@@ -21,9 +21,6 @@ try:
     (fixture / "note.md").write_text("# kept smoke\n", encoding="utf-8")
     assert "Indexed" in run("scan", str(fixture))
     assert "note.md" in run("find", str(fixture), "--name", "note")
-    output = fixture / "copy.md"
-    run("convert", str(fixture / "note.md"), str(output))
-    assert output.is_file()
 finally:
     shutil.rmtree(fixture, ignore_errors=True)
 print("run-kept smoke passed")

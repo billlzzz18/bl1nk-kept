@@ -13,7 +13,7 @@ output-format: |
   [KEPT SMOKE]
   Build: <pass/fail>
   --help: <output summary>
-  scan/find/convert: <pass/fail per command>
+  scan/find: <pass/fail per command>
   Tests: <pass/fail>
 ---
 
@@ -29,7 +29,7 @@ Run:
 python .claude/skills/run-kept/driver.py
 ```
 
-Driver builds `kept`, runs `--help`, creates a temporary fixture, runs `scan`, `find`, and `convert`, checks exit codes and output, then removes fixture.
+Driver builds `kept`, runs `--help`, creates a temporary fixture, runs `scan` and `find`, checks exit codes and output, then removes fixture.
 
 ## Direct commands
 

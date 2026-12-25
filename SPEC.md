@@ -37,11 +37,10 @@
 |---|---|
 | `kept-core` | โมเดล registry, Foundation/evidence, filesystem domain, scan snapshot, filter, duplicate verification, semantic retrieval และ adapter ของ FFF |
 | `kept-vault` | manifest/lockfile, Git package resolver, package store, script runtime และ lifecycle ของ vault package |
-| `kept-doc` | Universal IR และ primitive สำหรับแปลง/ตรวจเอกสาร; เป็น library เท่านั้น |
-| `kept-mcp` | `bl1nk-kept-mcp` stdio MCP server, FFF manager และ tools สำหรับ filesystem, vault และเอกสาร |
-| `kept-cli` | command surface ของ `kept` สำหรับ filesystem, registry, vault, evidence และ document work |
+| `kept-mcp` | `bl1nk-kept-mcp` stdio MCP server, FFF manager และ tools สำหรับ filesystem และ vault |
+| `kept-cli` | command surface ของ `kept` สำหรับ filesystem, registry, vault และ evidence |
 
-`kept-core` ไม่ผูกกับ transport, `kept-doc` ไม่สร้าง binary, และ CLI/MCP ใช้ domain model เดียวกันแทนการมี logic แยกคนละชุด
+`kept-core` ไม่ผูกกับ transport และ CLI/MCP ใช้ domain model เดียวกันแทนการมี logic แยกคนละชุด
 
 ## 2. Filesystem intelligence
 
@@ -93,7 +92,7 @@ Naming review อ่าน scope และ config ที่ผู้ใช้เ
 
 ## 3. Unified MCP contract
 
-`bl1nk-kept-mcp` เป็น stdio MCP server ที่รวม document, filesystem และ vault tools. Logging ต้องออก stderr เท่านั้นเพื่อไม่ทำลาย JSON-RPC บน stdout
+`bl1nk-kept-mcp` เป็น stdio MCP server ที่รวม filesystem และ vault tools. Logging ต้องออก stderr เท่านั้นเพื่อไม่ทำลาย JSON-RPC บน stdout
 
 ### 3.1 FFF manager
 
@@ -220,25 +219,13 @@ Benchmark ต้องเก็บ raw data, corpus distribution, options, envir
 
 Thai synonym governance และ `explain-search` ต้องแสดง source relation, rule, score contribution, confidence และเหตุผลที่ candidate ไม่ถูก promote
 
-## 8. Document fidelity และ review queue
+## 8. Review queue
 
-`kept-doc` แปลงระหว่าง Universal IR กับ Markdown, GitHub, Notion, Lark และ adapters อื่น โดยให้ typed mapping และ diagnostics มากกว่าการทิ้งข้อมูลเงียบ ๆ
+Review queue ใช้ model เดียวกับ CLI/MCP เพื่อรวม duplicate groups, large files และ validation errors ให้ list/show/filter ได้แบบ deterministic
 
-GitHub Flavored Markdown writer ต้องรองรับ quote, list, table, code, divider, image, link และ nesting พร้อม golden round-trip tests และ explicit unsupported diagnostics
+## 9. งานเอกสาร (อยู่นอก repo นี้)
 
-Notion converter ต้องรองรับ typed mapping, property mapping และ page/database mention resolution โดยไม่บังคับ network. หาก resolve ไม่ได้ ต้องคืน diagnostic ที่อธิบายข้อมูลขาดหาย
-
-`kept doc inspect-pdf <input>` ใช้ `PdfAdapter` เพื่อคืน native-text Markdown, per-page provenance และ diagnostics. OCR เป็น opt-in เท่านั้น
-
-Review queue ใช้ model เดียวกับ CLI/MCP เพื่อรวม duplicate groups, large files, scanned PDF pages, validation errors และ unsupported conversion ให้ list/show/filter ได้แบบ deterministic
-
-## 9. Notion Safe Sync และ reconciler
-
-Notion sync ใช้ stable remote IDs, idempotency key, revision preconditions, dry-run diff, conflict policy, audit log และ rollback design ก่อนทำ remote mutation
-
-Reconciler ห้ามใช้ `block_{index}` เป็น identity. ต้องตรวจ move, insert, delete และ content update แบบ idempotent จาก stable remote IDs
-
-ทุก remote mutation ต้องมี dry-run action plan ที่อธิบาย action, precondition, local/remote revision และผลกระทบ. เมื่อ revision ไม่ตรง ต้องคืน conflict ที่แยก local state กับ remote state ชัดเจน และไม่เขียนทับเงียบ ๆ
+การแปลงเอกสาร, Universal IR และ Notion sync แยกออกจาก workspace นี้แล้ว kept ไม่มี crate, คำสั่ง หรือ MCP tool สำหรับงานเหล่านี้
 
 ## 10. Operator experience และการตรวจรับ
 
@@ -265,7 +252,7 @@ Interactive TUI ใช้ domain model เดียวกับ CLI/MCP สำ�
 
 - `look`: ดึง identity, size, revision, outline แบบประหยัด token โดยไม่อ่านเนื้อหาทั้งหมด
 - `view`: materialize เนื้อหาตาม range หรือ symbol เมื่อจำเป็น
-- โครงสร้างโค้ดใช้ Tree-sitter AST, โครงสร้างเอกสารใช้ `kept-doc` Universal IR
+- โครงสร้างโค้ดใช้ Tree-sitter AST
 
 ### 11.3 Context Registry & State Tracking
 
@@ -342,9 +329,8 @@ diff/apply         outline          rerank
 3. **State / Event Semantic:**
    - ติดตาม `ResourceState` (id, revision, content_identity, last_event) ร่วมกับ watcher
    - เมื่อไฟล์เปลี่ยน `revision++` และ invalidate observation เดิมทันที ทำให้ระบบรู้ว่า context เก่าหรือใหม่โดยไม่ต้องอ่านไฟล์ซ้ำ
-4. **Structural Acquisition (Tree-sitter & Document IR):**
+4. **Structural Acquisition (Tree-sitter):**
    - Tree-sitter รับหน้าที่แยก structure/symbols/outline ของ source code
-   - `kept-doc` รับหน้าที่แยก structure ของ Markdown, NFM, DOCX, PDF
    - สนับสนุนการ view เจาะจงเฉพาะ `symbol://<path>#<symbol_name>`
 5. **Unified Retrieval Engine:**
    - รวมกลไก `grep` (exact), `fuzzy`, `BM25/FTS`, `vector`, `rerank` ภายใต้ Retrieval Planner เดียว

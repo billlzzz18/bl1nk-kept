@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
-description = "Unified CLI for keyword registry, filesystem analysis, and document conversion"
+description = "Unified CLI for keyword registry, and filesystem analysis"
 
 [[bin]]
 name = "kept"
@@ -19,5 +19,4 @@ serde_json.workspace = true
 serde_yaml.workspace = true
 tokio.workspace = true
 kept-core = { path = "../kept-core" }
-kept-doc = { path = "../kept-doc" }
 kept-agent = { path = "../kept-agent" }

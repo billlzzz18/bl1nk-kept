@@ -29,12 +29,10 @@
 
 ## 3. มุมมองเชิงสถาปัตยกรรมเพิ่มเติมจากผู้ใช้ 
 
-1. **Multi-backend Document Sync Hub (`kept-doc`):**
-   - วัตถุประสงค์คือตัวกลางการซิงค์เอกสารหลายแพลตฟอร์มพร้อมกัน (Notion ↔ GitHub ↔ Local Markdown ↔ แพลตฟอร์มอื่นๆ) สั่งซิงค์ครั้งเดียวส่งออกไปได้หลายที่ ไม่ใช่แค่ตัวแปลงไฟล์เดี่ยวๆ
-2. **Human-Centric Terminal / TUI Viewer (`kept-core::terminal`):**
+1. **Human-Centric Terminal / TUI Viewer (`kept-core::terminal`):**
    - เทอร์มินัลและ TUI ถูกสร้างมาเพื่อให้ **มนุษย์ดูและตัดสินใจ** (ดูความต่าง Diff, พรีวิว, สรุปเมทาดาทา) ไม่ใช่เพื่อเอาผลลัพธ์ไปเทใส่บริบทของ AI
    - ออกแบบให้รองรับการพรีวิวทั้งในเทอร์มินัล และสามารถเปิดเซิร์ฟเวอร์ดูบนเว็บได้ (ลักษณะเดียวกับ opencode)
-3. **Real-world Test over Fake Mocking:**
+2. **Real-world Test over Fake Mocking:**
    - การทดสอบระบบความจำและการเรียนรู้ความผิดพลาด ต้องดึงข้อมูลการสนทนาจริงที่ผู้ใช้ท้วงติง/ตักเตือน มาใช้เป็นชุดข้อมูลทดสอบของ Judge Engine ห้ามสร้าง mock JSON ปลอมเพื่อหลอกให้เทสต์ผ่านไปวันๆ
 
 ---
@@ -46,7 +44,6 @@
 | **Filesystem Index & Scan** | ✅ ใช้งานได้จริง | คำสั่ง `kept scan`, `find`, `review`, `duplicates` ทำงานบน index จริง |
 | **Duplicate Verification** | ✅ ใช้งานได้จริง | ไพป์ไลน์ 4 ขั้นตอน (`size` → `partial SHA` → `full SHA` → `group`) |
 | **Config & Doctor** | ✅ ใช้งานได้จริง | สร้างและตรวจ `config.yaml` แบบ user-owned พร้อมระบบซ่อมแซม `--fix` |
-| **Document IR Converters** | ✅ ใช้งานได้จริง | ตัวแปลงเอกสาร Markdown ↔ IR ↔ DOCX/PDF แบบออฟไลน์ |
 | **Terminal Runner** | ✅ ใช้งานได้จริง | รันโปรแกรมใน headless virtual 2D grid และคืนหน้าจอที่ collapse แล้ว |
 | **Core Grep Context Window** | ❌ **เป็นของปลอม (Fake)** | ฟังก์ชัน `filesystem_grep` และ `multi_grep` ใน MCP คืน `context_before` และ `context_after` เป็น `Vec::new()` (ได้แค่บรรทัดที่เจอ ไม่มีบริบทรอบข้าง) |
 | **Watcher Auto-Recovery** | ❌ ยังขาดอยู่ | หาก Watcher หลุดหรือ crash ยังไม่มีตรรกะกู้คืนสถานะอัตโนมัติ |

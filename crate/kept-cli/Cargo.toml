@@ -21,3 +21,6 @@ serde_yaml.workspace = true
 tokio.workspace = true
 kept-core = { path = "../kept-core" }
 kept-agent = { path = "../kept-agent" }
+
+[dev-dependencies]
+tempfile = "3"

@@ -125,20 +125,3 @@ fn dogfood_parse_real_workspace_rust_file() {
         "parse_rust_outline must be extracted from real syntax.rs"
     );
 }
-
-#[test]
-fn dogfood_parse_real_workspace_python_tool() {
-    // Dogfooding: parse tools/extract_obsidian_corpus.py ของ repo จริง
-    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .and_then(|p| p.parent())
-        .and_then(|p| p.parent())
-        .expect("repo root must be two levels above kept-core");
-    let tool_path = repo_root.join("tools/extract_obsidian_corpus.py");
-    if !tool_path.exists() {
-        return; // ไม่มี fixture ใน CI ก็ไม่ fail
-    }
-    let content = std::fs::read_to_string(&tool_path).unwrap_or_default();
-    let index = IndexBuilder::parse_file(&tool_path, &content);
-    assert!(!index.definitions.is_empty(), "python tool must yield definitions");
-}

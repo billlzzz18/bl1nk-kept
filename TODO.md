@@ -156,7 +156,7 @@
 ### 2.3 Benchmark Infrastructure
 
 - [ ] ทำ gain scoreboard: เปรียบเทียบเฉพาะ runs ที่มี comparable contract
-- [x] Component benchmark: FFF grep vs ripgrep (throughput, latency, memory) — ✅ `benchmarks/scripts/mcp_tool_benchmark.py`
+- [x] Component benchmark: FFF grep vs ripgrep (throughput, latency, memory) — ✅ `crate/kept-core/examples/realworld_benchmark.rs`
 - [x] MCP tool benchmarks — ✅ เปรียบเทียบ kept vs rg: file search 21ms, grep 28ms, multi-grep 28ms
   - `filesystem_find` vs `rg --files` — ✅ 21ms avg
   - `filesystem_grep` vs `rg <pattern>` — ✅ 28ms avg

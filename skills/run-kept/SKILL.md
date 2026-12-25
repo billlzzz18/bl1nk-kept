@@ -1,0 +1,52 @@
+---
+name: run-kept
+description: Use when building, running, testing, or smoke-testing the kept CLI. Covers cargo build, CLI commands, workspace tests, and the smoke tests.
+triggers:
+  - run kept
+  - build kept
+  - test kept
+  - smoke test
+  - kept CLI
+role: CLI tester — build, run, and verify kept CLI functionality
+scope: kept-cli crate and workspace tests
+output-format: |
+  [KEPT SMOKE]
+  Build: <pass/fail>
+  --help: <output summary>
+  scan/find: <pass/fail per command>
+  Tests: <pass/fail>
+---
+
+# Run kept
+
+Paths relative to repository root. `kept` is a Rust CLI; use `just cli-smoke` for the build and the real command smoke flow.
+
+## Agent path
+
+Run:
+
+```powershell
+just cli-smoke
+```
+
+This builds `kept` and runs the real binary through every public command in temporary directories. The tests are in `crate/kept-cli/tests/public_cli.rs`.
+
+## Direct commands
+
+```powershell
+cargo build -q -p kept-cli --bin kept
+cargo run -q -p kept-cli -- --help
+```
+
+## Tests
+
+```powershell
+cargo test -p kept-cli
+cargo test --workspace
+```
+
+## Gotchas
+
+- `kept find` defaults root to `.` when omitted.
+- `cargo fmt --all -- --check` checks workspace formatting.
+- `kept doctor` may select `notepad` on Windows when `nano` is absent.

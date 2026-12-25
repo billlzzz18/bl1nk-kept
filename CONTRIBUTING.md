@@ -18,7 +18,7 @@
 
 ## 2. คำสั่งจำเป็นในการพัฒนา (Workflow Commands)
 
-ใช้ `just` เป็น task runner หลักของโปรเจกต์:
+ใช้ `just` เป็น task runner หลักของโปรเจกต์ และต้องมี [Bun](https://bun.sh) สำหรับสคริปต์ใน `tools/`:
 
 ```bash
 # ตรวจสอบคุณภาพทั้งหมดก่อน commit (Format, Lint, Tests, Contracts, Schema)
@@ -36,6 +36,13 @@ just version-bump <semver>
 
 # สร้างแพ็กเกจ source archive สำหรับ release
 just package
+```
+
+สกิลของ agent อยู่ใน `skills/` ที่เดียว ส่วน `.claude/skills`, `.agents/skills` และ `.github/skills` เป็น symlink บน Windows ให้เปิด Developer Mode แล้วรัน:
+
+```bash
+git config core.symlinks true
+git checkout HEAD -- .claude/skills .agents/skills .github/skills
 ```
 
 ---

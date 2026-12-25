@@ -21,6 +21,7 @@
     ".headroom/**",
     "codeql-db/**",
     ".claude/**",
+    "skills/**",
     ".serena/**",
     ".agents/**",
     ".learnings/**",

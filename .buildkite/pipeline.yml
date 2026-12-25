@@ -1,35 +1,8 @@
+# NOTE-001: Buildkite ตรวจคุณภาพโค้ดที่เดียว ส่วน GitHub Actions สร้างไฟล์และออก release เท่านั้น
 steps:
-  - label: ":rust: Lint & Format"
-    key: "lint"
-    command:
-      - "cargo fmt --all -- --check"
-      - "cargo clippy --workspace --all-targets -- -D warnings"
-    skip: "previous_build_running"
-
-  - label: ":test_tube: Workspace Tests"
-    key: "test"
-    command:
-      - "cargo test --workspace"
-    depends_on: "lint"
-    skip: "previous_build_running"
-
-  - label: ":white_check_mark: Full Quality Gate & Contracts"
-    key: "contracts"
-    depends_on:
-      - "lint"
-      - "test"
-    command:
-      - "just check"
-    skip: "previous_build_running"
-
-# Buildkite pipeline settings
-concurrency:
-  group: "${BUILDKITE_PIPELINE_SLUG}-${BUILDKITE_BRANCH}"
-  limit: 1
-
-# ── Critical: Cancel intermediate builds ──────────────────────────────────
-# In Buildkite Pipeline Settings UI:
-#   General → "Cancel intermediate builds" = true
-# This automatically cancels any running build on the same branch when a new
-# build starts. No API token or hook code needed — handled by Buildkite server.
-# See: https://buildkite.com/docs/pipelines/cancel-intermediate-builds
+  - label: ":white_check_mark: Quality gate"
+    command: "just check"
+    concurrency:
+      limit: 1
+      group: "${BUILDKITE_PIPELINE_SLUG}-${BUILDKITE_BRANCH}"
+      cancel_in_progress: true

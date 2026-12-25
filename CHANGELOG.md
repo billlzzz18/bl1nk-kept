@@ -13,7 +13,7 @@
 - ลบ crate `kept-doc`, คำสั่ง `kept convert` และ `kept doc` และ MCP tools งานเอกสาร 19 ตัว (`search_documents`, `convert_document`, `convert_table`, `diff_document`, `diff_table`, `parse_markdown`, `to_markdown`, `convert_md_to_ir`, `convert_ir_to_md`, `list_platforms`, `csv_to_ir`, `ir_to_csv`, `list_lark_platforms` และกลุ่ม Notion 6 ตัว) เพราะแยกงานเอกสารออกจาก workspace นี้แล้ว
 
 ### Fixed
-- CLI: ผลสแกนไม่ถูกเก็บใน temp อีก บน Windows ใช้ `%LOCALAPPDATA%\kept\scans` และชื่อไฟล์ใช้ SHA-256 จึงไม่เปลี่ยนตามรุ่น Rust; index เดิมยังอ่านได้
+- CLI: ผลสแกนไม่ถูกเก็บใน temp อีก ค่าเริ่มต้นบน Windows คือ `%LOCALAPPDATA%\kept\scans` และชื่อไฟล์ใช้ SHA-256 จึงไม่เปลี่ยนตามรุ่น Rust; index เดิมยังอ่านได้
 - CLI: editor เริ่มต้นบน Windows คือ `notepad`
 - Corpus: ปิดบังชื่อผู้ใช้ใน path ของ Windows และ macOS เดิมปิดเฉพาะ `/home/`
 - `.mcp.json`: ไม่ผูกกับผู้ใช้ `Admin` และชี้ binary `bl1nk-kept-mcp` ที่ถูกต้อง

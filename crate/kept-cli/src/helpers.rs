@@ -148,8 +148,8 @@ fn legacy_scan_snapshot_path(root: &str) -> PathBuf {
         .join(format!("{:016x}.json", hasher.finish()))
 }
 
-// NOTE-004: Windows ไม่มี nano ติดมากับเครื่อง
-pub const DEFAULT_EDITOR: &str = if cfg!(windows) { "notepad" } else { "nano" };
+// NOTE-004: Windows ไม่มี nano ติดมากับเครื่อง และ editor_is_available เทียบชื่อไฟล์เต็มจึงต้องมี .exe
+pub const DEFAULT_EDITOR: &str = if cfg!(windows) { "notepad.exe" } else { "nano" };
 
 pub fn resolve_config_editor(explicit_editor: Option<OsString>) -> OsString {
     explicit_editor

@@ -376,7 +376,7 @@ fn anonymize_text(value: &str) -> String {
     let phone = compile_regex(r"\b(?:\+66|0)\d{8,9}\b");
     let uuid =
         compile_regex(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b");
-    let home_path = compile_regex(r"(?:(?i:[a-z]:[\\/]+users[\\/]+)|/home/|/Users/)[^\\/\s]+");
+    let home_path = compile_regex(r"(?:(?i:\b[a-z]:[\\/]+users[\\/]+)|/home/|/Users/)[^\\/\s]+");
     let value = email.replace_all(value, "[EMAIL]");
     let value = ipv4.replace_all(&value, "[IP_ADDRESS]");
     let value = phone.replace_all(&value, "[PHONE]");
@@ -855,7 +855,10 @@ mod anonymized_import_tests {
             assert!(masked.starts_with("[HOME]"), "{path} -> {masked}");
             assert!(!masked.contains("alice"), "{path} -> {masked}");
         }
-        assert_eq!(super::anonymize_text("GET /users/42"), "GET /users/42");
+        for text in ["GET /users/42", "https://Users.example/a"] {
+            assert_eq!(super::anonymize_text(text), text);
+        }
+        assert_eq!(super::anonymize_text("https://Users/alice"), "https://Users/alice");
     }
 }
 

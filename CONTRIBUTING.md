@@ -9,7 +9,6 @@
 | Crate | ความรับผิดชอบหลัก |
 |---|---|
 | `kept-core` | Observation model (`Target`, `Revision`), FFF scanner adapter, Context Registry, Search & Retrieval (BM25/FTS/Vector), และ Judge Engine |
-| `kept-doc` | Universal Document IR, Parsers (Markdown, NFM, DOCX, PDF, HTML) และ Outline extraction (Pure Library) |
 | `kept-cli` | CLI command surface (`kept`) สำหรับจัดการ workspace, registry, filesystem และ context commands |
 | `kept-mcp` | Stdio MCP server (`bl1nk-kept-mcp`) ส่งมอบ context และ tools ให้ AI agent ผ่าน Judge Admission Gate |
 

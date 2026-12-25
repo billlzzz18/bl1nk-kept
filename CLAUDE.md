@@ -65,9 +65,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |---|---|---|
 | `kept-core` | Library | Central Hub: Observation Model, Judge Engine, Foundation Registry, Scanner/FFF Adapter, Policy Engine, Source Graph (AST), Semantic Search, Token Counter |
 | `kept-grammars` | Library | Grammar Types, Keyword Validation Rules, Naming Profiles, Config Resolution |
-| `kept-doc` | Library Only | Universal IR (Intermediate Representation) และตัวแปลงเอกสาร (Notion, Markdown, PDF, DOCX) — ไม่มี Binary |
 | `kept-cli` | Binary (`kept`) | User CLI Surface: `kept scan`, `kept find`, `kept review`, `kept duplicates`, `kept search`, `kept doctor`, `kept plugin` |
-| `kept-mcp` | Binary (`bl1nk-kept-mcp`) | Long-running stdio MCP Server: Tools สำหรับ Filesystem, Document IR, Notion Live, Diagrams, และ Watcher |
+| `kept-mcp` | Binary (`bl1nk-kept-mcp`) | Long-running stdio MCP Server: Tools สำหรับ Filesystem, Terminal, Diagrams และ Watcher |
 | `kept-agent` | Library | Agent Integration Layer: Hooks, Config, Status Detection (Claude, Antigravity) |
 
 > **Single Owner Invariant:** ไม่มี Business Logic ซ้ำซ้อนข้าม Crate — `kept-cli` และ `kept-mcp` ทำหน้าที่เป็นเพียง Presentation/Transport layer ที่ delegate ไปยัง `kept-core`
@@ -163,7 +162,6 @@ cargo test --workspace
 cargo test -p kept-core
 cargo test -p kept-cli
 cargo test -p kept-mcp
-cargo test -p kept-doc
 cargo test -p kept-grammars
 
 # Run a Single Test (Function or Filter)
@@ -189,7 +187,7 @@ just schema
 - **Zero Panic / Avoid `unwrap()` & `expect()`:** ใน Production Code ให้ใช้ `?`, `match`, หรือ `if let` เท่านั้น
 - **Workspace Restriction Lints:** `clippy::unwrap_used` และ `clippy::expect_used` ถูกตั้งค่าเป็น `warn`
 - **Error Handling Architecture:**
-  - `thiserror` สำหรับ Library Crates (`kept-core`, `kept-doc`, `kept-grammar`)
+  - `thiserror` สำหรับ Library Crates (`kept-core`, `kept-grammars`)
   - `anyhow` สำหรับ Application Binary Crates (`kept-cli`, `kept-mcp`)
 - **Don't Swallow Errors:** ห้ามใช้ `let _ =` ปิดกั้น Error จากการทำงานที่อาจล้มเหลว ให้ propagate หรือ log เสมอ
 - **Guard Index Access:** หลีกเลี่ยง `arr[i]`; ใช้ `.get(i)` เพื่อป้องกัน Index Out of Bounds

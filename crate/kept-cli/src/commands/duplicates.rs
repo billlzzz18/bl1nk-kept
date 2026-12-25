@@ -5,7 +5,7 @@ use dialoguer::Select;
 use std::io::{self, IsTerminal};
 use std::path::{Path, PathBuf};
 
-use crate::helpers::{confirm_action, default_scan_snapshot_path, is_interactive_terminal};
+use crate::helpers::{confirm_action, is_interactive_terminal, load_scan_snapshot};
 
 #[derive(Clone, Copy, Debug, ValueEnum, PartialEq, Eq)]
 pub enum DuplicateAction {
@@ -62,13 +62,50 @@ pub fn duplicate_action_from_selection(selection: &str) -> Option<DuplicateActio
     }
 }
 
+fn print_simulation(simulation: &kept_core::DuplicateSimulationResult) {
+    println!(
+        "Simulation: {} action(s) valid, {} blocked. Total reclaimable: {} bytes.",
+        simulation.valid_actions.len(),
+        simulation.blocked_actions.len(),
+        simulation.total_reclaimable_bytes
+    );
+    for blocked in &simulation.blocked_actions {
+        println!(
+            "  [BLOCKED] {} ({})",
+            blocked.action.target_path,
+            blocked.rejection_reason.as_deref().unwrap_or("policy rule")
+        );
+    }
+}
+
+/// Prints `report` as one JSON document, with the outcome of `action` under `actionResult`.
+pub fn run_duplicate_action_as_json(
+    action: DuplicateAction,
+    root: &Path,
+    mut report: serde_json::Value,
+    yes: bool,
+    scan_index: &kept_core::ScanIndex,
+) -> anyhow::Result<()> {
+    if action != DuplicateAction::Show {
+        if action != DuplicateAction::Simulate && !yes {
+            anyhow::bail!("--json cannot ask for confirmation; to apply the action, add --yes");
+        }
+        report["actionResult"] =
+            run_duplicate_action(action, root, &report, yes, Some(scan_index), true)?;
+    }
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(())
+}
+
+/// Runs `action` and returns its outcome. With `quiet`, prints nothing to stdout.
 pub fn run_duplicate_action(
     action: DuplicateAction,
     root: &Path,
     report: &serde_json::Value,
     yes: bool,
     scan_index: Option<&kept_core::ScanIndex>,
-) -> anyhow::Result<()> {
+    quiet: bool,
+) -> anyhow::Result<serde_json::Value> {
     use kept_core::{
         DuplicateActionKind, DuplicateGroup, DuplicateMutationPlan, DuplicateMutationPolicy,
         RollbackJournal, ScanIndex, create_duplicate_mutation_plan, execute_duplicate_mutation,
@@ -80,18 +117,20 @@ pub fn run_duplicate_action(
     match action {
         DuplicateAction::Show => {
             println!("{}", serde_json::to_string_pretty(report)?);
-            Ok(())
+            Ok(serde_json::Value::Null)
         }
         DuplicateAction::ExportPlan => {
             let output = root.join("kept-duplicate-plan.json");
             if !yes && !confirm_action(&format!("บันทึก duplicate plan ไปยัง {}", output.display()))?
             {
-                println!("ยกเลิกแล้ว");
-                return Ok(());
+                eprintln!("ยกเลิกแล้ว");
+                return Ok(serde_json::Value::Null);
             }
             std::fs::write(&output, serde_json::to_string_pretty(report)?)?;
-            println!("Exported duplicate plan: {}", output.display());
-            Ok(())
+            if !quiet {
+                println!("Exported duplicate plan: {}", output.display());
+            }
+            Ok(serde_json::json!({ "outputPath": output }))
         }
         DuplicateAction::Simulate
         | DuplicateAction::Trash
@@ -131,22 +170,12 @@ pub fn run_duplicate_action(
             };
 
             let simulation = simulate_duplicate_mutation(&plan, index, &policy);
-            println!(
-                "Simulation: {} action(s) valid, {} blocked. Total reclaimable: {} bytes.",
-                simulation.valid_actions.len(),
-                simulation.blocked_actions.len(),
-                simulation.total_reclaimable_bytes
-            );
-            for blocked in &simulation.blocked_actions {
-                println!(
-                    "  [BLOCKED] {} ({})",
-                    blocked.action.target_path,
-                    blocked.rejection_reason.as_deref().unwrap_or("policy rule")
-                );
+            if !quiet {
+                print_simulation(&simulation);
             }
 
             if matches!(action, DuplicateAction::Simulate) {
-                return Ok(());
+                return Ok(serde_json::json!({ "simulation": simulation }));
             }
 
             if !simulation.simulation_passed {
@@ -160,8 +189,8 @@ pub fn run_duplicate_action(
                     simulation.valid_actions.len()
                 ))?
             {
-                println!("ยกเลิกแล้ว");
-                return Ok(());
+                eprintln!("ยกเลิกแล้ว");
+                return Ok(serde_json::Value::Null);
             }
 
             let safe_plan = DuplicateMutationPlan {
@@ -173,11 +202,13 @@ pub fn run_duplicate_action(
 
             let journal = execute_duplicate_mutation(&safe_plan, index, &policy)?;
             std::fs::write(&journal_file, serde_json::to_string_pretty(&journal)?)?;
-            println!(
-                "Applied duplicate mutation. Rollback journal saved to: {}",
-                journal_file.display()
-            );
-            Ok(())
+            if !quiet {
+                println!(
+                    "Applied duplicate mutation. Rollback journal saved to: {}",
+                    journal_file.display()
+                );
+            }
+            Ok(serde_json::json!({ "journalPath": journal_file, "entries": journal.entries }))
         }
         DuplicateAction::Rollback => {
             if !journal_file.is_file() {
@@ -191,13 +222,15 @@ pub fn run_duplicate_action(
                     journal.entries.len()
                 ))?
             {
-                println!("ยกเลิกแล้ว");
-                return Ok(());
+                eprintln!("ยกเลิกแล้ว");
+                return Ok(serde_json::Value::Null);
             }
             let restored = rollback_duplicate_mutation(&mut journal)?;
             std::fs::write(&journal_file, serde_json::to_string_pretty(&journal)?)?;
-            println!("Rollback complete: {restored} file(s) restored.");
-            Ok(())
+            if !quiet {
+                println!("Rollback complete: {restored} file(s) restored.");
+            }
+            Ok(serde_json::json!({ "restoredCount": restored }))
         }
     }
 }
@@ -209,21 +242,9 @@ pub fn handle_task_duplicates(
     action: Option<DuplicateAction>,
     yes: bool,
 ) -> anyhow::Result<()> {
-    use kept_core::{ContentDuplicateOptions, PersistentScanSnapshot, find_content_duplicates};
+    use kept_core::{ContentDuplicateOptions, find_content_duplicates};
 
-    let canonical_root = root.canonicalize()?;
-    let snapshot_path =
-        index.unwrap_or_else(|| default_scan_snapshot_path(&canonical_root.display().to_string()));
-    let snapshot: PersistentScanSnapshot =
-        serde_json::from_str(&std::fs::read_to_string(&snapshot_path).map_err(|_| {
-            anyhow::anyhow!(
-                "ยังไม่มี index สำหรับ '{}'; รัน kept scan <path> ก่อน",
-                canonical_root.display()
-            )
-        })?)?;
-    if snapshot.root != canonical_root.display().to_string() {
-        anyhow::bail!("index ไม่ตรงกับ root ที่ร้องขอ; รัน kept scan <path> ใหม่");
-    }
+    let (canonical_root, snapshot_path, snapshot) = load_scan_snapshot(&root, index)?;
     let (groups, stats) =
         find_content_duplicates(&snapshot.index, &ContentDuplicateOptions::default())?;
     let report = serde_json::json!({
@@ -238,18 +259,20 @@ pub fn handle_task_duplicates(
     }
 
     if let Some(action) = action {
-        if !yes && !io::stdin().is_terminal() {
+        if !json && !yes && !io::stdin().is_terminal() {
             anyhow::bail!("โหมด non-interactive ต้องใช้ --action <name> พร้อม --yes");
         }
-        if json && action == DuplicateAction::Show {
-            // NOTE-001: เมื่อระบุทั้ง --json และ --action show ให้พิมพ์ JSON เพียงครั้งเดียว
-            println!("{}", serde_json::to_string_pretty(&report)?);
-            return Ok(());
-        }
         if json {
-            println!("{}", serde_json::to_string_pretty(&report)?);
+            return run_duplicate_action_as_json(
+                action,
+                &canonical_root,
+                report,
+                yes,
+                &snapshot.index,
+            );
         }
-        return run_duplicate_action(action, &canonical_root, &report, yes, Some(&snapshot.index));
+        run_duplicate_action(action, &canonical_root, &report, yes, Some(&snapshot.index), false)?;
+        return Ok(());
     }
 
     if json {
@@ -277,7 +300,14 @@ pub fn handle_task_duplicates(
     if is_interactive_terminal()
         && let Some(action) = choose_duplicate_action()?
     {
-        run_duplicate_action(action, &canonical_root, &report, false, Some(&snapshot.index))?;
+        run_duplicate_action(
+            action,
+            &canonical_root,
+            &report,
+            false,
+            Some(&snapshot.index),
+            false,
+        )?;
     }
     Ok(())
 }

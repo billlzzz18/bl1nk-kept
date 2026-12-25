@@ -10,10 +10,6 @@ Domain glossary for `bl1nk-kept`. Implementation details are intentionally exclu
 
 A versioned, canonical collection of managed keywords, synonyms, and metadata rules. Defines field schemas, normalization standards, and classification policies for retrieval and domain categorization.
 
-### Universal IR (Intermediate Representation)
-
-A format-agnostic, structured document representation. Acts as an offline bridge across diverse document types (Markdown, Notion blocks, DOCX, PDF) without coupling document extraction to specific external platforms or storage formats.
-
 ### Naming Rule Scope
 
 A declarative naming policy explicitly bound to an absolute filesystem path. Defines path-specific conventions (casing, token separators, token expansions, similarity thresholds) and resolves conflicts using priority and path-depth hierarchy.
@@ -59,11 +55,7 @@ CLI binary crate. Exposes user-facing commands (`kept scan`, `kept find`, `kept 
 
 ### kept-mcp
 
-MCP server binary crate. Exposes tools over stdio for AI agent integration (filesystem search, document conversion, etc.).
-
-### kept-doc
-
-Document conversion library. Handles Notion, Markdown, PDF, and DOCX conversion to/from Universal IR.
+MCP server binary crate. Exposes tools over stdio for AI agent integration (filesystem search, terminal, diagrams).
 
 ### kept-grammar
 
@@ -76,6 +68,5 @@ Grammar types library. Houses keyword validation rules, naming profiles, and con
 These terms describe systems that are designed but not yet fully operational. Use them in design discussions, but do not reference them as working systems.
 
 - **Vault Package Manager** — Git-first package manager for knowledge packages (planned)
-- **Notion Safe Sync** — Idempotent, conflict-aware sync between local vault and Notion (planned)
 - **Hybrid Semantic Search** — Combined lexical + dense vector retrieval with reranking (planned)
 - **Gold Corpus** — Verified assertion dataset for benchmarking search quality (planned)

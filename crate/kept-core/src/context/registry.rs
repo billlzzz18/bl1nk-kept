@@ -44,7 +44,7 @@ pub struct SeenEntry {
 
 /// ContextRegistry — session-scoped deduplication, delta diffing, and reference emission.
 /// Ported from SQZ CacheManager (SHA-256 content-hash dedup + LRU eviction).
-/// Source: D:\01work\Active\references\campbellr\sqz\sqz_engine\src\cache_manager.rs
+/// Source: campbellr/sqz/sqz_engine/src/cache_manager.rs
 pub struct ContextRegistry {
     entries: RwLock<HashMap<String, SeenEntry>>,
     max_entries: usize,

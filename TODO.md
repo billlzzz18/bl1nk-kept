@@ -7,12 +7,10 @@
 ### 0.1 Clippy Restriction Lints
 
 - [x] ตั้งค่า restriction lints ใน workspace `Cargo.toml` ให้เตือน `clippy::unwrap_used` และ `clippy::expect_used`
-- [x] ลบ unwrap/expect ใน production code ทั้งหมด (kept-core, kept-doc, kept-mcp) เหลือ 0 จุด
+- [x] ลบ unwrap/expect ใน production code ทั้งหมด (kept-core, kept-mcp) เหลือ 0 จุด
   - `foundation.rs`: `compile_regex()` helper, `unreachable!()` สำหรับ static patterns
   - `semantic.rs`: `embeddings_request_body` / `rerank_request_body` → `Result<SemanticError>`
   - `source_graph.rs`: RwLock poison recovery ด้วย `unwrap_or_else(|e| e.into_inner())`
-  - `client.rs`: `NotionClient::new()` → `Result<Self>` + `NotionError::Client`
-  - `frontmatter.rs`: `let Some(...) else { continue }` แทน `.expect()`
   - `doc_to_diagram.rs`: `if let` pattern matching แทน `.unwrap()`
   - `schema.rs`: `SchemaError` enum, `export_keyword_registry_schema()` → `Result<RootSchema, SchemaError>`
 
@@ -170,31 +168,13 @@
 
 ---
 
-## Phase 3: Document Fidelity (หลัง Phase 1)
+## Phase 3: Review Queue (หลัง Phase 1)
 
-> **Exit Gate:** `kept doc inspect-pdf` คืน native-text Markdown + diagnostics
+> **Exit Gate:** list/show/filter review queue ได้จากทั้ง CLI และ MCP
 
-### 3.1 kept-doc Universal IR Round-trip
+### 3.1 Review Queue
 
-- [ ] ออกแบบ golden round-trip tests: Markdown → IR → Markdown (Red)
-- [ ] ทำ GFM writer: quote, list, table, code, divider, image, link, nesting (Green)
-
-### 3.2 Notion Converter Fidelity
-
-- [ ] ออกแบบ tests: unsupported property types, mention resolution, nested blocks (Red)
-- [ ] Implement typed mapping + diagnostics (Green)
-
-### 3.3 PDF Inspection & OCR (ADR-002)
-
-- [ ] เพิ่ม `pdf-inspector` เป็น optional dependency ใน kept-doc (feature: `pdf-inspector`) ตาม `docs/research/PDF_INSPECTOR_RESEARCH.md` (Green)
-- [ ] ทำ `pdf-inspector` adapter: `detect_pdf` แยก TextBased/Scanned/ImageBased/Mixed + confidence, `process_pdf` คืน Markdown รายหน้า + needs_ocr + is_complex (Green)
-- [ ] ทำ `kept doc inspect-pdf` บน pdf-inspector adapter — คืน native-text Markdown, per-page provenance, OCR status, diagnostics (Green)
-- [ ] เปิด OCR feature opt-in (`vision`, `model-cache`, `model-download`) — ไม่เพิ่ม dependency/size โดยไม่จำเป็น (Green)
-- [ ] ออกแบบ PDF fixtures: text PDF, scanned PDF, mixed PDF, image-based PDF, malformed, password error (Red)
-
-### 3.4 Review Queue
-
-- [ ] สร้าง review queue model: duplicate groups, large files, scanned PDFs, validation errors (Green)
+- [ ] สร้าง review queue model: duplicate groups, large files, validation errors (Green)
 - [ ] เพิ่ม CLI/MCP surfaces สำหรับ list/show/filter review queue (Green)
 
 ---
@@ -221,10 +201,8 @@
 
 - [ ] `vault_ingest`, `vault_query`, `vault_lint` บน `bl1nk-kept-mcp`
 
-### 4.4 Notion Safe Sync
+### 4.4 Interactive TUI
 
-- [ ] Stable remote IDs, idempotency key, revision precondition
-- [ ] Dry-run diff, conflict policy, audit log
 - [ ] Interactive TUI สำหรับ scan/review queue/action plan
 
 ---

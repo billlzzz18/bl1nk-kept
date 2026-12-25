@@ -16,7 +16,7 @@
 
 - **`schemars`**: Must stay pinned to `=0.8.22` (0.8 branch) because `schemars 1.x` changes output to Draft 2020-12, breaking the public Draft-07 JSON Schema contract. <!-- rumdl-disable-line line-length -->
 - **`dialoguer`**: In version `0.12.0+`, `Select::items` accepts the array directly without references (use `.items(choices)` rather than `.items(&choices)`). <!-- rumdl-disable-line line-length -->
-- **Pure Library Crates**: `kept-core` and `kept-doc` must remain pure libraries without binaries. <!-- rumdl-disable-line line-length -->
+- **Pure Library Crate**: `kept-core` must remain a pure library without binaries. <!-- rumdl-disable-line line-length -->
 
 ## 4. Git & Commit Best Practices
 

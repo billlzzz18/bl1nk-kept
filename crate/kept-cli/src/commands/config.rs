@@ -318,7 +318,7 @@ pub fn handle_config(cmd: Option<ConfigCommands>) -> anyhow::Result<()> {
             }
             let status = Command::new(&editor).arg(&path).status().map_err(|error| {
                 anyhow::anyhow!(
-                    "เปิด editor '{}' ไม่ได้: {error}; ติดตั้ง editor หรือตั้ง KEPT_EDITOR เช่น export KEPT_EDITOR=nano",
+                    "เปิด editor '{}' ไม่ได้: {error}; ติดตั้ง editor หรือตั้ง KEPT_EDITOR เป็น path ของ editor ที่มี",
                     Path::new(&editor).display()
                 )
             })?;

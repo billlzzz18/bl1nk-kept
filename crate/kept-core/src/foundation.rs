@@ -376,7 +376,7 @@ fn anonymize_text(value: &str) -> String {
     let phone = compile_regex(r"\b(?:\+66|0)\d{8,9}\b");
     let uuid =
         compile_regex(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b");
-    let home_path = compile_regex(r"/home/[^/\s]+");
+    let home_path = compile_regex(r"(?:(?i:\b[a-z]:[\\/]+users[\\/]+)|/home/|/Users/)[^\\/\s]+");
     let value = email.replace_all(value, "[EMAIL]");
     let value = ipv4.replace_all(&value, "[IP_ADDRESS]");
     let value = phone.replace_all(&value, "[PHONE]");
@@ -840,6 +840,26 @@ mod anonymized_import_tests {
         assert!(report.accepted[0].raw_text.contains("[IP_ADDRESS]"));
         assert!(report.accepted[0].source_ref.contains("[HOME]"));
         assert!(!report.accepted[0].raw_text.contains("alice@example.com"));
+    }
+
+    #[test]
+    fn anonymizes_home_directories_of_every_platform() {
+        for path in [
+            "/home/alice/a.txt",
+            "/Users/alice/a.txt",
+            r"C:\Users\alice\a.txt",
+            r"c:\\users\\alice\\a.txt",
+            "D:/Users/alice/a.txt",
+        ] {
+            let masked = super::anonymize_text(path);
+            assert!(masked.starts_with("[HOME]"), "{path} -> {masked}");
+            assert!(!masked.contains("alice"), "{path} -> {masked}");
+        }
+        for text in ["GET /users/42", "https://Users.example/a"] {
+            assert_eq!(super::anonymize_text(text), text);
+        }
+        // NOTE-010: เลือกปิดบังเกินดีกว่าหลุด จึงยอมให้ URL ที่มี /Users/ ถูกปิดด้วย แต่ห้ามกินตัวท้ายของ https
+        assert_eq!(super::anonymize_text("https://Users/alice"), "https:/[HOME]");
     }
 }
 

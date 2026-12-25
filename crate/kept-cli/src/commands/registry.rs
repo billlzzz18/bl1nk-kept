@@ -3,6 +3,8 @@
 use clap::Subcommand;
 use std::path::PathBuf;
 
+use super::group::load_registry_for_group;
+
 #[derive(Subcommand)]
 pub enum RegistryCommands {
     Validate {
@@ -51,14 +53,11 @@ pub fn prepare_imported_registry(
 }
 
 pub async fn handle_registry(cmd: RegistryCommands) -> anyhow::Result<()> {
-    use kept_core::{
-        KeywordSearch, RegistryAnalyzer, Validator, import_csv, load_registry, save_registry,
-    };
+    use kept_core::{KeywordSearch, RegistryAnalyzer, Validator, import_csv, save_registry};
 
     match cmd {
         RegistryCommands::Validate { path, entry_id, group } => {
-            let registry =
-                load_registry(path).map_err(|error| anyhow::anyhow!(error.to_string()))?;
+            let registry = load_registry_for_group(&path)?;
             let validator = Validator::new(registry);
             let mut failed = false;
 
@@ -109,7 +108,7 @@ pub async fn handle_registry(cmd: RegistryCommands) -> anyhow::Result<()> {
             semantic,
             hybrid,
         } => {
-            let registry = load_registry(path).map_err(|error| anyhow::anyhow!("{error}"))?;
+            let registry = load_registry_for_group(&path)?;
             let validator = Validator::new(registry.clone());
             validator.validate_search_policy().map_err(|errors| {
                 let msg = errors
@@ -137,8 +136,7 @@ pub async fn handle_registry(cmd: RegistryCommands) -> anyhow::Result<()> {
             }
         }
         RegistryCommands::Analyze { path, json } => {
-            let mut registry =
-                load_registry(path).map_err(|error| anyhow::anyhow!(error.to_string()))?;
+            let mut registry = load_registry_for_group(&path)?;
             RegistryAnalyzer::build_index_and_stats(&mut registry);
             if json {
                 println!("{}", serde_json::to_string_pretty(&registry)?);
@@ -152,8 +150,8 @@ pub async fn handle_registry(cmd: RegistryCommands) -> anyhow::Result<()> {
             group_name,
             output,
         } => {
-            let legacy_registry = import_csv(csv, &group_id, &group_name)
-                .map_err(|error| anyhow::anyhow!(error.to_string()))?;
+            let legacy_registry = import_csv(&csv, &group_id, &group_name)
+                .map_err(|error| anyhow::anyhow!("Cannot import '{}': {error}", csv.display()))?;
             let registry = prepare_imported_registry(legacy_registry)?;
             save_registry(output, &registry).map_err(|error| anyhow::anyhow!(error.to_string()))?;
             println!("Imported successfully!");

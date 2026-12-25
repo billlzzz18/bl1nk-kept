@@ -1,5 +1,5 @@
 //! Content-aware compression mode router — ported from SQZ confidence_router.rs
-//! Source: D:\01work\Active\references\campbellr\sqz\sqz_engine\src\confidence_router.rs
+//! Source: campbellr/sqz/sqz_engine/src/confidence_router.rs
 //!
 //! Analyzes input content and selects compression aggressiveness:
 //! - High-risk (stack traces, configs, secrets, legal) → Safe

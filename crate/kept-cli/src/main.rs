@@ -1,3 +1,7 @@
+// NOTE-001: ใช้ print macros ของ anstream ทั้ง crate เพราะของ std จะ panic เมื่อปลายทางปิด pipe เช่น `| head`
+#[macro_use]
+extern crate anstream;
+
 use clap::{CommandFactory, Parser, Subcommand};
 use std::path::PathBuf;
 
@@ -13,7 +17,7 @@ use commands::*;
 #[command(
     name = "kept",
     version = env!("CARGO_PKG_VERSION"),
-    about = "Unified CLI for Keywords, Filesystem Analysis, and Document Sync"
+    about = "Unified CLI for Keywords and Filesystem Analysis"
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -82,11 +86,6 @@ pub enum Commands {
         #[command(subcommand)]
         cmd: GroupCommands,
     },
-    /// Convert a document between supported offline formats.
-    Convert {
-        input: PathBuf,
-        output: PathBuf,
-    },
     /// Create user config.yaml if missing and launch interactive setup workflow.
     Setup,
     /// View or modify user config.yaml and naming rules.
@@ -133,12 +132,6 @@ pub enum Commands {
     Fs {
         #[command(subcommand)]
         cmd: FsCommands,
-    },
-    #[command(hide = true)]
-    /// Legacy compatibility: document sync and conversion.
-    Doc {
-        #[command(subcommand)]
-        cmd: DocCommands,
     },
     #[command(hide = true)]
     /// Reserved TUI command.
@@ -218,9 +211,6 @@ async fn main() -> anyhow::Result<()> {
             .await?
         }
         Commands::Group { cmd } => handle_group(cmd)?,
-        Commands::Convert { input, output } => {
-            handle_doc(DocCommands::Convert { input, output }).await?
-        }
         Commands::Setup => handle_setup()?,
         Commands::Config { cmd } => handle_config(cmd)?,
         Commands::Doctor { fix } => handle_doctor(fix)?,
@@ -231,17 +221,16 @@ async fn main() -> anyhow::Result<()> {
         }
         Commands::Registry { cmd } => handle_registry(cmd).await?,
         Commands::Fs { cmd } => handle_fs(cmd)?,
-        Commands::Doc { cmd } => handle_doc(cmd).await?,
         Commands::Agent { action } => handle_agent(action)?,
         Commands::Tui => {
-            anyhow::bail!("TUI ยังไม่เปิดใช้ใน kept CLI รุ่นนี้; ใช้คำสั่ง registry, fs หรือ doc convert แทน")
+            anyhow::bail!("TUI ยังไม่เปิดใช้ใน kept CLI รุ่นนี้; ใช้ kept scan หรือ kept review แทน")
         }
         Commands::Mcp { transport } => anyhow::bail!(
-            "MCP transport '{transport}' ยังไม่เปิดใช้ใน kept CLI รุ่นนี้; เปิด feature mcp ของ kept-doc เมื่อต้องการ server แยก"
+            "MCP transport '{transport}' ยังไม่เปิดใช้ใน kept CLI รุ่นนี้; ใช้ binary bl1nk-kept-mcp แทน"
         ),
         Commands::Completion { shell } => {
             let mut cmd = Cli::command();
-            generate_completion(&mut cmd, &shell);
+            print!("{}", generate_completion(&mut cmd, &shell));
         }
     }
 
@@ -321,7 +310,8 @@ mod tests {
         std::fs::write(root.join("report.pdf"), "fixture").expect("fixture file must be written");
         let options = ScanOptions::default();
         let index = scan_directory(&root, &options).expect("fixture must scan");
-        let snapshot_path = default_scan_snapshot_path(&index.root);
+        let snapshot_path =
+            default_scan_snapshot_path(&index.root).expect("state directory must resolve");
         let previous = std::fs::read(&snapshot_path).ok();
         std::fs::create_dir_all(
             snapshot_path
@@ -369,7 +359,8 @@ mod tests {
         std::fs::write(root.join("report.pdf"), "fixture").expect("fixture file must be written");
         let options = ScanOptions::default();
         let index = scan_directory(&root, &options).expect("fixture must scan");
-        let snapshot_path = default_scan_snapshot_path(&index.root);
+        let snapshot_path =
+            default_scan_snapshot_path(&index.root).expect("state directory must resolve");
         let previous = std::fs::read(&snapshot_path).ok();
         std::fs::create_dir_all(
             snapshot_path
@@ -474,7 +465,8 @@ mod tests {
         std::fs::write(root.join("report.pdf"), "fixture").expect("fixture file must be written");
         let options = ScanOptions::default();
         let index = scan_directory(&root, &options).expect("fixture must scan");
-        let snapshot_path = default_scan_snapshot_path(&index.root);
+        let snapshot_path =
+            default_scan_snapshot_path(&index.root).expect("state directory must resolve");
         let previous = std::fs::read(&snapshot_path).ok();
         std::fs::create_dir_all(
             snapshot_path
@@ -561,7 +553,8 @@ mod tests {
             .expect("second fixture file must be written");
         let options = ScanOptions::default();
         let index = scan_directory(&root, &options).expect("fixture must scan");
-        let snapshot_path = default_scan_snapshot_path(&index.root);
+        let snapshot_path =
+            default_scan_snapshot_path(&index.root).expect("state directory must resolve");
         let previous = std::fs::read(&snapshot_path).ok();
         std::fs::create_dir_all(
             snapshot_path
@@ -889,7 +882,7 @@ mod tests {
     }
 
     #[test]
-    fn config_editor_defaults_to_nano_and_accepts_explicit_editor_path() {
+    fn config_editor_uses_platform_default_and_accepts_explicit_editor_path() {
         let editor = resolve_config_editor(None);
         assert!(!editor.as_os_str().is_empty());
         if let Some(configured) = std::env::var_os("KEPT_EDITOR") {
@@ -1039,27 +1032,13 @@ mod tests {
     #[test]
     fn root_help_prioritizes_task_first_commands() {
         let help = Cli::command().render_help().to_string();
-        for command in [
-            "scan",
-            "find",
-            "review",
-            "duplicates",
-            "search",
-            "convert",
-            "setup",
-            "config",
-            "doctor",
-        ] {
+        for command in
+            ["scan", "find", "review", "duplicates", "search", "setup", "config", "doctor"]
+        {
             assert!(help.contains(command), "root help must show {command}");
         }
         assert!(!help.contains("\n  fs"), "root help must hide legacy fs hierarchy");
         assert!(!help.contains("\n  registry"), "root help must hide legacy registry hierarchy");
-        assert!(
-            !help
-                .lines()
-                .any(|line| line.split_whitespace().next() == Some("doc")),
-            "root help must hide legacy doc hierarchy"
-        );
         assert!(
             !help.contains("\n  policy"),
             "internal policy must not become a user-facing command"
@@ -1077,12 +1056,6 @@ mod tests {
             "product_terms",
         ]);
         assert!(command.is_ok(), "root-level search command must parse");
-    }
-
-    #[test]
-    fn parses_task_first_convert_without_doc_hierarchy() {
-        let command = Cli::try_parse_from(["kept", "convert", "source.md", "result.json"]);
-        assert!(command.is_ok(), "root-level convert command must parse");
     }
 }
 

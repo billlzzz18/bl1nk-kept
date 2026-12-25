@@ -1,5 +1,6 @@
 //! Shared CLI helpers for terminal interaction, size parsing, and path resolution.
 
+use anyhow::Context;
 use dialoguer::Input;
 use std::ffi::{OsStr, OsString};
 use std::io::{self, IsTerminal, Write};
@@ -10,8 +11,8 @@ pub fn is_interactive_terminal() -> bool {
 }
 
 pub fn confirm_action(description: &str) -> anyhow::Result<bool> {
-    print!("{description} ใช่หรือไม่? [y/N]: ");
-    io::stdout().flush()?;
+    eprint!("{description} ใช่หรือไม่? [y/N]: ");
+    io::stderr().flush()?;
     let mut input = String::new();
     io::stdin().read_line(&mut input)?;
     Ok(matches!(input.trim(), "y" | "Y" | "yes" | "YES"))
@@ -33,7 +34,106 @@ pub fn require_absolute_user_path(path: &Path, label: &str) -> anyhow::Result<()
     }
 }
 
-pub fn default_scan_snapshot_path(root: &str) -> PathBuf {
+pub fn read_input_file(path: &Path) -> anyhow::Result<String> {
+    std::fs::read_to_string(path).with_context(|| format!("Cannot read '{}'", path.display()))
+}
+
+pub fn scan_root(
+    root: &Path,
+    options: &kept_core::ScanOptions,
+) -> anyhow::Result<kept_core::ScanIndex> {
+    kept_core::scan_directory(root, options)
+        .with_context(|| format!("Cannot scan directory '{}'", root.display()))
+}
+
+/// Parses a scan snapshot and migrates older schema versions.
+pub fn parse_scan_snapshot(
+    path: &Path,
+    content: &str,
+) -> anyhow::Result<kept_core::PersistentScanSnapshot> {
+    serde_json::from_str(content)
+        .map_err(anyhow::Error::from)
+        .and_then(|snapshot| kept_core::migrate_snapshot(snapshot).map_err(anyhow::Error::msg))
+        .with_context(|| format!("Invalid scan index '{}'", path.display()))
+}
+
+/// Loads the scan snapshot of `root` and returns it with its canonical root and file path.
+pub fn load_scan_snapshot(
+    root: &Path,
+    index: Option<PathBuf>,
+) -> anyhow::Result<(PathBuf, PathBuf, kept_core::PersistentScanSnapshot)> {
+    let canonical_root = root
+        .canonicalize()
+        .with_context(|| format!("Cannot open directory '{}'", root.display()))?;
+    let root_text = canonical_root.display().to_string();
+    let rescan = index.as_ref().map_or_else(
+        || format!("kept scan '{root_text}'"),
+        |path| format!("kept scan '{root_text}' --output '{}'", path.display()),
+    );
+    let snapshot_path = index.map_or_else(|| existing_scan_snapshot_path(&root_text), Ok)?;
+    let content = std::fs::read_to_string(&snapshot_path).with_context(|| {
+        format!(
+            "Cannot read index '{}' for '{root_text}'; to create one, run {rescan}",
+            snapshot_path.display()
+        )
+    })?;
+    let snapshot = parse_scan_snapshot(&snapshot_path, &content)?;
+    // NOTE-001: แผนลบไฟล์ซ้ำสร้างจาก root ชั้นใน ต้องตรวจทั้งสองชั้น ไม่งั้นอาจแก้ไฟล์ผิดโฟลเดอร์
+    for owner in [&snapshot.root, &snapshot.index.root] {
+        if *owner != root_text {
+            anyhow::bail!(
+                "Index '{}' belongs to '{owner}', not '{root_text}'; to index this directory, run {rescan}",
+                snapshot_path.display()
+            );
+        }
+    }
+    Ok((canonical_root, snapshot_path, snapshot))
+}
+
+/// Directory for scan state, chosen from the platform's own variables.
+fn scan_state_root(
+    windows: bool,
+    variable: impl Fn(&str) -> Option<OsString>,
+    home: Option<PathBuf>,
+) -> Option<PathBuf> {
+    let absolute = |name: &str| {
+        variable(name)
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+    };
+    absolute("XDG_STATE_HOME")
+        .or_else(|| windows.then(|| absolute("LOCALAPPDATA")).flatten())
+        .or_else(|| home.map(|home| home.join(".local").join("state")))
+}
+
+/// Path where a scan of `root` is written.
+pub fn default_scan_snapshot_path(root: &str) -> anyhow::Result<PathBuf> {
+    // NOTE-002: ห้ามถอยไปใช้โฟลเดอร์ temp เพราะระบบลบ index ทิ้งเองได้
+    let state_root =
+        scan_state_root(cfg!(windows), |name| std::env::var_os(name), std::env::home_dir())
+            .context(
+                "Cannot find a directory for scan indexes; to choose one, set XDG_STATE_HOME",
+            )?;
+    let key = kept_core::context::ContextRegistry::sha256_hex(root.as_bytes());
+    Ok(state_root
+        .join("kept")
+        .join("scans")
+        .join(format!("{key}.json")))
+}
+
+/// Path of the existing scan of `root`, including one written by an older version.
+pub fn existing_scan_snapshot_path(root: &str) -> anyhow::Result<PathBuf> {
+    let current = default_scan_snapshot_path(root)?;
+    let legacy = legacy_scan_snapshot_path(root);
+    Ok(if !current.is_file() && legacy.is_file() {
+        legacy
+    } else {
+        current
+    })
+}
+
+// NOTE-003: ตำแหน่งและชื่อไฟล์ของ kept <= 0.4.0 ใช้อ่านอย่างเดียว การสแกนครั้งถัดไปจะเขียนที่ใหม่
+fn legacy_scan_snapshot_path(root: &str) -> PathBuf {
     use std::hash::{Hash, Hasher};
 
     let state_root = std::env::var_os("XDG_STATE_HOME")
@@ -48,10 +148,13 @@ pub fn default_scan_snapshot_path(root: &str) -> PathBuf {
         .join(format!("{:016x}.json", hasher.finish()))
 }
 
+// NOTE-004: Windows ไม่มี nano ติดมากับเครื่อง และ editor_is_available เทียบชื่อไฟล์เต็มจึงต้องมี .exe
+pub const DEFAULT_EDITOR: &str = if cfg!(windows) { "notepad.exe" } else { "nano" };
+
 pub fn resolve_config_editor(explicit_editor: Option<OsString>) -> OsString {
     explicit_editor
         .or_else(|| std::env::var_os("KEPT_EDITOR"))
-        .unwrap_or_else(|| OsString::from("nano"))
+        .unwrap_or_else(|| OsString::from(DEFAULT_EDITOR))
 }
 
 pub fn editor_is_available(editor: &OsStr) -> bool {
@@ -121,4 +224,54 @@ pub fn parse_map_field<'a>(field: &'a str, prefix: &str) -> anyhow::Result<&'a s
         .strip_prefix(prefix)
         .filter(|key| !key.trim().is_empty())
         .ok_or_else(|| anyhow::anyhow!("field ต้องอยู่ในรูปแบบ {prefix}<name>"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn state_root(
+        windows: bool,
+        variables: &[(&str, &str)],
+        home: Option<&str>,
+    ) -> Option<PathBuf> {
+        scan_state_root(
+            windows,
+            |name| {
+                variables
+                    .iter()
+                    .find(|(key, _)| *key == name)
+                    .map(|(_, value)| OsString::from(value))
+            },
+            home.map(PathBuf::from),
+        )
+    }
+
+    #[test]
+    fn scan_state_never_falls_back_to_a_temporary_directory() {
+        // NOTE-005: ใช้ path จริงของเครื่องที่รันเทสต์ เพราะ is_absolute ต่างกันตามระบบ
+        let absolute = std::env::current_dir().expect("current directory must exist");
+        let absolute = absolute.to_str().expect("current directory must be UTF-8");
+        let local = [("LOCALAPPDATA", absolute)];
+
+        assert_eq!(state_root(true, &local, Some("home")), Some(PathBuf::from(absolute)));
+        assert_eq!(
+            state_root(false, &local, Some("home")),
+            Some(PathBuf::from("home").join(".local").join("state"))
+        );
+        assert_eq!(
+            state_root(true, &[("XDG_STATE_HOME", absolute)], None),
+            Some(PathBuf::from(absolute))
+        );
+        assert_eq!(state_root(true, &[("XDG_STATE_HOME", "relative")], None), None);
+    }
+
+    #[test]
+    fn scan_snapshot_name_is_stable() {
+        let path = default_scan_snapshot_path("/work").expect("state directory must resolve");
+        assert_eq!(
+            path.file_name().and_then(OsStr::to_str),
+            Some("0c9a453fad615c83c57d57c2b2be05fa938f0791d7624db43827a033227bf78b.json")
+        );
+    }
 }

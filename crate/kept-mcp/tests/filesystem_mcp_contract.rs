@@ -110,3 +110,23 @@ async fn test_fff_manager_lifecycle_and_tools() {
     let rescan_res = manager.rescan(root_str).await.expect("rescan query");
     assert!(rescan_res.indexed_file_count >= 2);
 }
+
+#[tokio::test]
+async fn grep_returns_every_matching_file_on_every_call() {
+    use kept_mcp::mcp::tools::filesystem::FffManager;
+
+    let fixture = McpFixture::new("mcp-grep-complete");
+    for index in 0..6 {
+        fixture.write_file(&format!("src/file_{index}.rs"), b"fn needle() {}\n");
+    }
+    let manager = FffManager::new();
+    let root = fixture.path().to_str().unwrap();
+
+    for call in 1..=5 {
+        let result = manager.grep(root, "needle").await.expect("grep query");
+        let mut paths: Vec<_> = result.matches.iter().map(|m| m.path.as_str()).collect();
+        paths.sort_unstable();
+        let expected: Vec<_> = (0..6).map(|index| format!("src/file_{index}.rs")).collect();
+        assert_eq!(paths, expected, "grep call {call} must search the whole workspace");
+    }
+}

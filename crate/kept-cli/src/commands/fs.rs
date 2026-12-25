@@ -3,8 +3,8 @@
 use clap::Subcommand;
 use std::path::PathBuf;
 
-use super::duplicates::{DuplicateAction, run_duplicate_action};
-use crate::helpers::parse_human_size;
+use super::duplicates::{DuplicateAction, run_duplicate_action, run_duplicate_action_as_json};
+use crate::helpers::{parse_human_size, read_input_file, scan_root};
 
 #[derive(Subcommand)]
 pub enum FsCommands {
@@ -51,12 +51,12 @@ pub enum DuplicateCommands {
 }
 
 pub fn handle_fs(cmd: FsCommands) -> anyhow::Result<()> {
-    use kept_core::{FilterSet, ScanOptions, build_treemap, filter_index, scan_directory};
+    use kept_core::{FilterSet, ScanOptions, build_treemap, filter_index};
 
     match cmd {
         FsCommands::Duplicates { cmd } => handle_duplicate_scan(cmd)?,
         FsCommands::Index { root, output, include_hidden } => {
-            let index = scan_directory(
+            let index = scan_root(
                 &root,
                 &ScanOptions {
                     include_hidden,
@@ -67,8 +67,7 @@ pub fn handle_fs(cmd: FsCommands) -> anyhow::Result<()> {
             println!("Indexed {} files.", index.files.len());
         }
         FsCommands::Treemap { index, json } => {
-            let index_data: kept_core::ScanIndex =
-                serde_json::from_str(&std::fs::read_to_string(index)?)?;
+            let index_data: kept_core::ScanIndex = serde_json::from_str(&read_input_file(&index)?)?;
             let tree = build_treemap(&index_data);
             if json {
                 println!("{}", serde_json::to_string_pretty(&tree)?);
@@ -87,8 +86,7 @@ pub fn handle_fs(cmd: FsCommands) -> anyhow::Result<()> {
             custom,
             json,
         } => {
-            let index_data: kept_core::ScanIndex =
-                serde_json::from_str(&std::fs::read_to_string(index)?)?;
+            let index_data: kept_core::ScanIndex = serde_json::from_str(&read_input_file(&index)?)?;
             let filters = FilterSet {
                 all: all_filters
                     .iter()
@@ -118,13 +116,11 @@ pub fn handle_fs(cmd: FsCommands) -> anyhow::Result<()> {
 }
 
 pub fn handle_duplicate_scan(cmd: DuplicateCommands) -> anyhow::Result<()> {
-    use kept_core::{
-        ContentDuplicateOptions, ScanOptions, find_content_duplicates, scan_directory,
-    };
+    use kept_core::{ContentDuplicateOptions, ScanOptions, find_content_duplicates};
     use std::io::{self, IsTerminal};
 
     let DuplicateCommands::Scan { root, json, action, yes } = cmd;
-    let index = scan_directory(&root, &ScanOptions::default())?;
+    let index = scan_root(&root, &ScanOptions::default())?;
     let (groups, stats) = find_content_duplicates(&index, &ContentDuplicateOptions::default())?;
     let report = serde_json::json!({
         "root": index.root,
@@ -132,32 +128,31 @@ pub fn handle_duplicate_scan(cmd: DuplicateCommands) -> anyhow::Result<()> {
         "stats": stats,
     });
 
-    if json {
-        println!("{}", serde_json::to_string_pretty(&report)?);
-    } else {
-        println!("Verified content scan: {} duplicate group(s)", groups.len());
-        for (position, group) in groups.iter().enumerate() {
-            println!("{}. {} ({} file(s))", position + 1, group.kind, group.items.len());
-            for item in &group.items {
-                println!("   - {item}");
-            }
-        }
-    }
-
     if yes && action.is_none() {
         anyhow::bail!("--yes ต้องใช้ร่วมกับ --action ที่ระบุชัดเจน");
     }
-    if let Some(action) = action {
-        if !yes && !io::stdin().is_terminal() {
-            anyhow::bail!("โหมด non-interactive ต้องใช้ --action <name> พร้อม --yes");
-        }
-        return run_duplicate_action(action, &root, &report, yes, Some(&index));
+    if !json && action.is_some() && !yes && !io::stdin().is_terminal() {
+        anyhow::bail!("โหมด non-interactive ต้องใช้ --action <name> พร้อม --yes");
     }
-    if !json
-        && crate::helpers::is_interactive_terminal()
+    if json {
+        let action = action.unwrap_or(DuplicateAction::Show);
+        return run_duplicate_action_as_json(action, &root, report, yes, &index);
+    }
+
+    println!("Verified content scan: {} duplicate group(s)", groups.len());
+    for (position, group) in groups.iter().enumerate() {
+        println!("{}. {} ({} file(s))", position + 1, group.kind, group.items.len());
+        for item in &group.items {
+            println!("   - {item}");
+        }
+    }
+
+    if let Some(action) = action {
+        run_duplicate_action(action, &root, &report, yes, Some(&index), false)?;
+    } else if crate::helpers::is_interactive_terminal()
         && let Some(action) = super::duplicates::choose_duplicate_action()?
     {
-        run_duplicate_action(action, &root, &report, false, Some(&index))?;
+        run_duplicate_action(action, &root, &report, false, Some(&index), false)?;
     }
     Ok(())
 }

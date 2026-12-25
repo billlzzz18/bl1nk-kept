@@ -2,7 +2,6 @@
 members = [
     "crate/kept-grammars",
     "crate/kept-core",
-    "crate/kept-doc",
     "crate/kept-cli",
     "crate/kept-mcp",
     "crate/kept-agent",
@@ -26,8 +25,8 @@ regex = "1.10"
 unicode-normalization = "0.1.25"
 thiserror = "2.0.20"
 anyhow = "1.0.104"
-# NOTE-002: sha2 ถูก inherit โดย kept-core/kept-doc ผ่าน workspace; ส่วน digest/block-buffer/crypto-common/
-# cpufeatures เป็น transitive deps ของ sha2/hmac ที่ไม่มี crate ไหนเรียกใช้ตรง ๆ จึงลบออกจาก workspace.dependencies
+# NOTE-002: sha2 ถูก inherit โดย kept-core ผ่าน workspace; ส่วน digest/block-buffer/crypto-common/
+# cpufeatures เป็น transitive deps ของ sha2 ที่ไม่มี crate ไหนเรียกใช้ตรง ๆ จึงลบออกจาก workspace.dependencies
 sha2 = "0.11.0"
 hex = "0.4"
 chrono = { version = "0.4", features = ["serde"] }
@@ -49,17 +48,13 @@ strsim = "0.11"
 
 fff-search = "0.11.0"
 
-# Document / Markdown
+# Network / Watcher / MCP
 reqwest = { version = "0.13", features = ["json", "multipart"] }
-pulldown-cmark = "0.13"
 notify = "8"
-similar = "3"
-lopdf = "0.45"
-docx-rs = "0.4"
 pmcp = "2.10"
 
 # SQZ Engine (reference only — functions ported into kept-core)
-# Source: D:\01work\Active\references\campbellr\sqz
+# Source: campbellr/sqz
 
 # Grammar types (keyword validation, naming profiles, config resolution)
 kept-grammars = { path = "crate/kept-grammars" }

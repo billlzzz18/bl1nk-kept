@@ -1,10 +1,11 @@
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
-KEPT = ROOT / "target" / "debug" / "kept.exe"
+KEPT = ROOT / "target" / "debug" / ("kept.exe" if os.name == "nt" else "kept")
 
 
 def run(*args):
@@ -21,9 +22,6 @@ try:
     (fixture / "note.md").write_text("# kept smoke\n", encoding="utf-8")
     assert "Indexed" in run("scan", str(fixture))
     assert "note.md" in run("find", str(fixture), "--name", "note")
-    output = fixture / "copy.md"
-    run("convert", str(fixture / "note.md"), str(output))
-    assert output.is_file()
 finally:
     shutil.rmtree(fixture, ignore_errors=True)
 print("run-kept smoke passed")

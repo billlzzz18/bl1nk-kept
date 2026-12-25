@@ -1,15 +1,13 @@
 ---
 name: using-kept
-description: Use when working in this repo — guides through kept setup and usage for filesystem indexing, search, duplicates, and document conversion.
+description: Use when working in this repo — guides through kept setup and usage for filesystem indexing, search, and duplicates.
 triggers:
   - kept setup
   - kept CLI
   - kept scan
   - kept find
   - kept duplicates
-  - kept convert
   - filesystem indexing
-  - document conversion
 role: kept CLI reference — setup, commands, MCP tools, gotchas
 scope: kept-cli, kept-mcp, and workspace tooling
 output-format: CLI commands and configuration steps
@@ -61,12 +59,6 @@ kept doctor --fix              # verify environment, fix broken config
 | `kept duplicates <root> --action delete --yes` | Delete duplicates (⚠️ permanent) |
 | `kept duplicates <root> --action rollback` | Rollback last duplicate mutation |
 
-### Document Conversion
-
-| Command | Purpose |
-|---|---|
-| `kept convert <in> <out>` | Document IR conversion (GFM/NFM/DOCX/PDF) |
-
 ### Search & Registry
 
 | Command | Purpose |
@@ -102,12 +94,6 @@ claude mcp add -s user kept -- "$PWD\target\debug\bl1nk-kept-mcp.exe"
 - `filesystem_multi_grep` — search multiple patterns with OR semantics
 - `filesystem_rescan` — force full rescan (index auto-refreshes via watcher)
 - `filesystem_status` — report index state, file count, scanning status
-
-### Document & Search Tools
-
-- `convert_document` — universal document conversion (GFM/NFM/DOCX/PDF)
-- `convert_table` — table format conversion
-- `search_documents` — lexical/semantic search for documents and pages
 
 ## Common Gotchas
 

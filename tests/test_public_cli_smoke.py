@@ -56,7 +56,6 @@ class PublicCliSmokeTests(unittest.TestCase):
             "find",
             "search",
             "group",
-            "convert",
             "setup",
             "config",
             "doctor",
@@ -71,7 +70,6 @@ class PublicCliSmokeTests(unittest.TestCase):
             ("scan", "--help"),
             ("find", "--help"),
             ("search", "--help"),
-            ("convert", "--help"),
             ("setup", "--help"),
             ("config", "--help"),
             ("config", "fields", "--help"),
@@ -397,6 +395,133 @@ class PublicCliSmokeTests(unittest.TestCase):
             self.assertEqual(export.returncode, 0, export.stderr)
             self.assertTrue((root / "kept-duplicate-plan.json").is_file())
 
+    def test_json_actions_print_one_parseable_document(self) -> None:
+        actions = (("simulate", "simulation"), ("export-plan", "outputPath"), ("trash", "journalPath"), ("rollback", "restoredCount"))
+        for command in (("duplicates",), ("fs", "duplicates", "scan")):
+            with self.subTest(command=command), tempfile.TemporaryDirectory() as temporary_directory:
+                directory = Path(temporary_directory)
+                environment = self.environment_for(directory)
+                root = directory / "workspace"
+                root.mkdir()
+                for name in ("left.txt", "right.txt"):
+                    (root / name).write_text("same content", encoding="utf-8")
+                self.assertEqual(self.run_kept("scan", str(root), "--json", environment=environment).returncode, 0)
+
+                for action, result_key in actions:
+                    result = self.run_kept(
+                        *command, str(root), "--json", "--action", action, "--yes", environment=environment
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    # NOTE-002: parse stdout ทั้งก้อน เพราะข้อความที่ต่อท้าย JSON ทำให้ผู้รับปลายทางอ่านไม่ได้
+                    payload = json.loads(result.stdout)
+                    self.assertIn("groups", payload)
+                    self.assertIn(result_key, payload["actionResult"], action)
+                self.assertTrue((root / "left.txt").is_file() and (root / "right.txt").is_file())
+
+    def test_closed_output_pipe_does_not_panic(self) -> None:
+        for command in (("setup",), ("config", "fields"), ("completion", "bash")):
+            with self.subTest(command=command), tempfile.TemporaryDirectory() as temporary_directory:
+                environment = self.environment_for(Path(temporary_directory))
+                self.assertEqual(self.run_kept("setup", environment=environment).returncode, 0)
+                read_end, write_end = os.pipe()
+                os.close(read_end)
+                try:
+                    result = subprocess.run(
+                        [str(BINARY), *command], check=False, env=environment, text=True, stdout=write_end, stderr=subprocess.PIPE
+                    )
+                finally:
+                    os.close(write_end)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("panicked", result.stderr)
+
+    def test_missing_path_errors_name_the_path(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            environment = self.environment_for(directory)
+            missing = str(directory / "missing-input")
+            for command in (
+                ("scan", missing),
+                ("find", missing),
+                ("find", missing, "--query", "ext:md"),
+                ("review", missing),
+                ("duplicates", missing),
+                ("search", missing, "report"),
+                ("group", "list", missing),
+                ("registry", "analyze", "--path", missing),
+                ("registry", "import", "--csv", missing, "--group-id", "g", "--group-name", "G", "--output", str(directory / "r.json")),
+                ("fs", "index", missing, "--output", str(directory / "index.json")),
+                ("fs", "treemap", missing),
+                ("fs", "filter", missing),
+                ("fs", "duplicates", "scan", missing),
+                ("terminal", "render", missing),
+            ):
+                with self.subTest(command=command):
+                    result = self.run_kept(*command, environment=environment)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn("missing-input", result.stderr)
+
+    def test_explicit_index_is_checked_before_use(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory).resolve()
+            environment = self.environment_for(directory)
+            root, other = directory / "workspace", directory / "other"
+            for folder in (root, other):
+                folder.mkdir()
+                for name in ("left.txt", "right.txt"):
+                    (folder / name).write_text("same content", encoding="utf-8")
+            index = directory / "index.json"
+            scan = self.run_kept("scan", str(root), "--output", str(index), "--json", environment=environment)
+            self.assertEqual(scan.returncode, 0, scan.stderr)
+
+            missing = self.run_kept("find", str(root), "--index", str(directory / "typo.json"), environment=environment)
+            self.assertEqual(missing.returncode, 1)
+            self.assertIn(f"--output '{directory / 'typo.json'}'", missing.stderr)
+
+            simulate = self.run_kept(
+                "duplicates", str(root), "--index", str(index), "--json", "--action", "simulate", environment=environment
+            )
+            self.assertEqual(simulate.returncode, 0, simulate.stderr)
+            self.assertIn("simulation", json.loads(simulate.stdout)["actionResult"])
+
+            # NOTE-003: index รุ่น 1.1.0 ไม่มี rootFingerprint ต้องแปลงแล้วใช้ต่อได้ทั้ง find และ scan
+            snapshot = json.loads(index.read_text(encoding="utf-8"))
+            legacy = {key: value for key, value in snapshot.items() if key != "rootFingerprint"}
+            legacy["schemaVersion"] = "1.1.0"
+            index.write_text(json.dumps(legacy), encoding="utf-8")
+            for command in (("find", str(root), "--index"), ("scan", str(root), "--output")):
+                result = self.run_kept(*command, str(index), "--json", environment=environment)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+            # NOTE-004: index ที่ข้างในชี้ไปโฟลเดอร์อื่น ห้ามใช้แก้ไฟล์ของโฟลเดอร์นั้น
+            snapshot["index"]["root"] = str(other)
+            index.write_text(json.dumps(snapshot), encoding="utf-8")
+            trash = self.run_kept(
+                "duplicates", str(root), "--index", str(index), "--action", "trash", "--yes", environment=environment
+            )
+            self.assertEqual(trash.returncode, 1)
+            self.assertIn(str(other), trash.stderr)
+            self.assertTrue((other / "left.txt").is_file() and (other / "right.txt").is_file())
+
+    def test_scan_index_uses_a_stable_name_and_explicit_output_needs_no_home(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            environment = self.environment_for(directory)
+            environment["XDG_STATE_HOME"] = str(directory / "state")
+            root = directory / "workspace"
+            root.mkdir()
+            (root / "note.md").write_text("note", encoding="utf-8")
+            scan = self.run_kept("scan", str(root), "--json", environment=environment)
+            self.assertEqual(scan.returncode, 0, scan.stderr)
+            index = Path(json.loads(scan.stdout)["indexPath"])
+            self.assertEqual(len(index.stem), 64)
+            find = self.run_kept("find", str(root), "--json", environment=environment)
+            self.assertEqual(len(json.loads(find.stdout)), 1, find.stderr)
+
+            for name in ("XDG_STATE_HOME", "HOME", "LOCALAPPDATA", "TMPDIR"):
+                environment.pop(name, None)
+            fallback = self.run_kept("scan", str(root), "--output", str(directory / "out.json"), environment=environment)
+            self.assertEqual(fallback.returncode, 0, fallback.stderr)
+
     def test_config_defaults_show_set_and_unset_without_yaml_editing(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             directory = Path(temporary_directory)
@@ -527,16 +652,13 @@ class PublicCliSmokeTests(unittest.TestCase):
             self.assertEqual(removed.returncode, 0, removed.stderr)
             self.assertNotIn("currency", self.run_kept("group", "field", "list", str(registry_path), "finance", environment=environment).stdout)
 
-    def test_search_and_convert_public_commands(self) -> None:
+    def test_search_public_command(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             directory = Path(temporary_directory)
             environment = self.environment_for(directory)
             csv_path = directory / "keywords.csv"
             registry_path = directory / "registry.json"
-            markdown_path = directory / "source.md"
-            ir_path = directory / "result.json"
             csv_path.write_text("id,aliases\nreport,report|รายงาน\n", encoding="utf-8")
-            markdown_path.write_text("# Report\n\nBody\n", encoding="utf-8")
 
             imported = self.run_kept(
                 "registry",
@@ -565,13 +687,6 @@ class PublicCliSmokeTests(unittest.TestCase):
             )
             self.assertEqual(search.returncode, 0, search.stderr)
             self.assertTrue(any(result["id"] == "report" for result in json.loads(search.stdout)))
-
-            convert = self.run_kept("convert", str(markdown_path), str(ir_path), environment=environment)
-            self.assertEqual(convert.returncode, 0, convert.stderr)
-            self.assertTrue(ir_path.is_file())
-            document = json.loads(ir_path.read_text(encoding="utf-8"))
-            self.assertIn("metadata", document)
-            self.assertEqual(document["blocks"][0]["type"], "heading")
 
     def test_terminal_run_renders_child_output_and_mirrors_exit_code(self) -> None:
         environment = os.environ.copy()

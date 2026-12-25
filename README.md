@@ -11,7 +11,6 @@
 | Crate | บทบาทและหน้าที่หลัก |
 | --- | --- |
 | [`kept-core`](crate/kept-core) | **Domain & Intelligence Core:** จัดการ Observation Model (`file://`, `symbol://`), FFF Adapter, Context Registry (SQLite/Memory), Search Engine (BM25/FTS/Vector) และ Judge Admission Engine |
-| [`kept-doc`](crate/kept-doc) | **Universal Document IR:** แปลงโครงสร้างเอกสาร Markdown, NFM, DOCX, PDF, HTML ให้อยู่ในรูปแบบ Abstract Intermediate Representation (Pure Library) |
 | [`kept-cli`](crate/kept-cli) | **Command-line Interface (`kept`):** CLI tool สำหรับ developer และ pipeline automation |
 | [`kept-mcp`](crate/kept-mcp) | **Stdio MCP Server (`bl1nk-kept-mcp`):** ช่องทางเชื่อมต่อ AI Agent / Client กับคลัง workspace พร้อมระบบ Context Admission Gate |
 
@@ -36,10 +35,6 @@
 - บันทึกสถานะโฟลเดอร์ลงใน `ScanIndex` snapshots พร้อมเก็บ structured `ScanIssue` diagnostics
 - ตรวจสอบกฎการตั้งชื่อตาม profile แบบ read-only รองรับ absolute path scoping, priority resolution และ conflict detection
 - เมนู Interactive TUI ใน terminal สำหรับตรวจดูการใช้พื้นที่, กลุ่มไฟล์ซ้ำ และข้อผิดพลาดในการตั้งชื่อ
-
-### 4. Universal Document IR (Offline Conversion)
-
-- แปลงโครงสร้างระหว่าง GitHub Flavored Markdown (GFM), Notion Markdown (NFM), DOCX และ PDF โดยไม่ต้องพึ่งพา network
 
 ---
 
@@ -97,7 +92,6 @@ cargo test --workspace
 
 # รันเฉพาะ crate
 cargo test -p kept-core
-cargo test -p kept-doc
 cargo test -p kept-cli
 cargo test -p kept-mcp
 

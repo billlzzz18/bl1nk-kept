@@ -103,12 +103,11 @@ async fn grep_vs_rg_recall_precision() {
 
     let mut rg_paths = HashSet::new();
     for line in String::from_utf8_lossy(&output.stdout).lines() {
-        if let Ok(json) = serde_json::from_str::<serde_json::Value>(line) {
-            if let Some(data) = json.get("data") {
-                if let Some(path) = data.get("path").and_then(|v| v["text"].as_str()) {
-                    rg_paths.insert(path.replace('\\', "/"));
-                }
-            }
+        if let Ok(json) = serde_json::from_str::<serde_json::Value>(line)
+            && let Some(data) = json.get("data")
+            && let Some(path) = data.get("path").and_then(|v| v["text"].as_str())
+        {
+            rg_paths.insert(path.replace('\\', "/"));
         }
     }
 

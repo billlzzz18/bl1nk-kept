@@ -137,14 +137,6 @@ kept corpus replay gold.snapshot.json --json
 
 `corpus replay` ใส่เฉพาะ assertion ที่ review เป็น `accepted` ลงใน `dictionary`; candidate ที่ `rejected` หรือยังไม่ผ่าน review จะไม่ถูก promote.
 
-## แปลงเอกสาร
-
-`convert` แปลง Markdown เป็น Universal IR JSON เมื่อ output ลงท้ายด้วย `.json`. ผลลัพธ์เป็นไฟล์ใหม่ตาม path ที่ระบุ.
-
-```bash
-kept convert source.md result.json
-```
-
 ## รันโปรแกรมใน virtual terminal
 
 `terminal run` รันโปรแกรมแล้วป้อน stdout/stderr เข้า virtual terminal grid ก่อนพิมพ์ผล เพื่อให้ output ที่มีการเขียนทับด้วย `\r`, การเลื่อน cursor หรือ alternate screen ถูก collapse เหลือหน้าจอสุดท้ายที่อ่านได้ทันที. คำสั่งนี้ **ไม่แก้ไขไฟล์** และสะท้อน exit code ของโปรแกรมลูกกลับเป็น exit code ของ `kept` (หมดเวลา = `124`).
@@ -176,7 +168,6 @@ kept review --help
 kept duplicates --help
 kept group --help
 kept search --help
-kept convert --help
 kept evidence --help
 kept corpus --help
 kept terminal --help

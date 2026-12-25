@@ -259,7 +259,7 @@ pub fn handle_task_duplicates(
     }
 
     if let Some(action) = action {
-        if !yes && !io::stdin().is_terminal() {
+        if !json && !yes && !io::stdin().is_terminal() {
             anyhow::bail!("โหมด non-interactive ต้องใช้ --action <name> พร้อม --yes");
         }
         if json {

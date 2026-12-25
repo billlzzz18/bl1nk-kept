@@ -133,7 +133,7 @@ pub struct PersistentScanSnapshot {
     #[serde(rename = "schemaVersion")]
     pub schema_version: String,
     pub root: String,
-    #[serde(rename = "rootFingerprint")]
+    #[serde(rename = "rootFingerprint", default)]
     pub root_fingerprint: String,
     #[serde(rename = "includeHidden")]
     pub include_hidden: bool,

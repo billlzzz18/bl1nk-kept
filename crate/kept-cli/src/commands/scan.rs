@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use super::duplicates::handle_task_duplicates;
 use crate::helpers::{
     default_scan_snapshot_path, is_interactive_terminal, load_scan_snapshot, parse_human_size,
-    prompt_optional, scan_root,
+    parse_scan_snapshot, prompt_optional, read_input_file, scan_root,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,9 +91,7 @@ pub fn create_or_refresh_scan(
     output: Option<PathBuf>,
     include_hidden: bool,
 ) -> anyhow::Result<TaskScanResult> {
-    use kept_core::{
-        PersistentScanSnapshot, ScanOptions, create_persistent_snapshot, plan_incremental_refresh,
-    };
+    use kept_core::{ScanOptions, create_persistent_snapshot, plan_incremental_refresh};
 
     let options = ScanOptions {
         include_hidden,
@@ -102,7 +100,7 @@ pub fn create_or_refresh_scan(
     let index = scan_root(root, &options)?;
     let output = output.unwrap_or_else(|| default_scan_snapshot_path(&index.root));
     let previous = if output.is_file() {
-        Some(serde_json::from_str::<PersistentScanSnapshot>(&std::fs::read_to_string(&output)?)?)
+        Some(parse_scan_snapshot(&output, &read_input_file(&output)?)?)
     } else {
         None
     };

@@ -46,6 +46,17 @@ pub fn scan_root(
         .with_context(|| format!("Cannot scan directory '{}'", root.display()))
 }
 
+/// Parses a scan snapshot and migrates older schema versions.
+pub fn parse_scan_snapshot(
+    path: &Path,
+    content: &str,
+) -> anyhow::Result<kept_core::PersistentScanSnapshot> {
+    serde_json::from_str(content)
+        .map_err(anyhow::Error::from)
+        .and_then(|snapshot| kept_core::migrate_snapshot(snapshot).map_err(anyhow::Error::msg))
+        .with_context(|| format!("Invalid scan index '{}'", path.display()))
+}
+
 /// Loads the scan snapshot of `root` and returns it with its canonical root and file path.
 pub fn load_scan_snapshot(
     root: &Path,
@@ -57,16 +68,20 @@ pub fn load_scan_snapshot(
     let root_text = canonical_root.display().to_string();
     let snapshot_path = index.unwrap_or_else(|| default_scan_snapshot_path(&root_text));
     let content = std::fs::read_to_string(&snapshot_path).with_context(|| {
-        format!("No index for '{root_text}'; to create one, run kept scan '{root_text}'")
+        format!(
+            "Cannot read index '{}' for '{root_text}'; to create one, run kept scan '{root_text}'",
+            snapshot_path.display()
+        )
     })?;
-    let snapshot: kept_core::PersistentScanSnapshot = serde_json::from_str(&content)
-        .with_context(|| format!("Invalid scan index '{}'", snapshot_path.display()))?;
-    if snapshot.root != root_text {
-        anyhow::bail!(
-            "Index '{}' belongs to '{}', not '{root_text}'; to index this directory, run kept scan '{root_text}'",
-            snapshot_path.display(),
-            snapshot.root
-        );
+    let snapshot = parse_scan_snapshot(&snapshot_path, &content)?;
+    // NOTE-001: แผนลบไฟล์ซ้ำสร้างจาก root ชั้นใน ต้องตรวจทั้งสองชั้น ไม่งั้นอาจแก้ไฟล์ผิดโฟลเดอร์
+    for owner in [&snapshot.root, &snapshot.index.root] {
+        if *owner != root_text {
+            anyhow::bail!(
+                "Index '{}' belongs to '{owner}', not '{root_text}'; to index this directory, run kept scan '{root_text}'",
+                snapshot_path.display()
+            );
+        }
     }
     Ok((canonical_root, snapshot_path, snapshot))
 }

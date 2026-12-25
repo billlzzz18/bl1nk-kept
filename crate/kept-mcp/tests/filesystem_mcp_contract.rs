@@ -124,6 +124,9 @@ async fn grep_returns_every_matching_file_on_every_call() {
 
     for call in 1..=5 {
         let result = manager.grep(root, "needle").await.expect("grep query");
-        assert_eq!(result.total_matches, 6, "grep call {call} must search the whole workspace");
+        let mut paths: Vec<_> = result.matches.iter().map(|m| m.path.as_str()).collect();
+        paths.sort_unstable();
+        let expected: Vec<_> = (0..6).map(|index| format!("src/file_{index}.rs")).collect();
+        assert_eq!(paths, expected, "grep call {call} must search the whole workspace");
     }
 }

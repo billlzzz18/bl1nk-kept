@@ -26,7 +26,7 @@ unicode-normalization = "0.1.25"
 thiserror = "2.0.20"
 anyhow = "1.0.104"
 # NOTE-002: sha2 ถูก inherit โดย kept-core ผ่าน workspace; ส่วน digest/block-buffer/crypto-common/
-# cpufeatures เป็น transitive deps ของ sha2/hmac ที่ไม่มี crate ไหนเรียกใช้ตรง ๆ จึงลบออกจาก workspace.dependencies
+# cpufeatures เป็น transitive deps ของ sha2 ที่ไม่มี crate ไหนเรียกใช้ตรง ๆ จึงลบออกจาก workspace.dependencies
 sha2 = "0.11.0"
 hex = "0.4"
 chrono = { version = "0.4", features = ["serde"] }

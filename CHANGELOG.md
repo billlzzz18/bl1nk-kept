@@ -13,6 +13,9 @@
 - ลบ crate `kept-doc`, คำสั่ง `kept convert` และ `kept doc` และ MCP tools งานเอกสาร 19 ตัว (`search_documents`, `convert_document`, `convert_table`, `diff_document`, `diff_table`, `parse_markdown`, `to_markdown`, `convert_md_to_ir`, `convert_ir_to_md`, `list_platforms`, `csv_to_ir`, `ir_to_csv`, `list_lark_platforms` และกลุ่ม Notion 6 ตัว) เพราะแยกงานเอกสารออกจาก workspace นี้แล้ว
 
 ### Fixed
+- CLI: ไม่ใช้ index ที่ข้างในชี้ไปโฟลเดอร์อื่น เดิม `kept duplicates --index` อาจย้ายหรือลบไฟล์ผิดโฟลเดอร์
+- CLI: index รุ่น 1.1.0 ถูกแปลงแล้วใช้ต่อได้ เดิม `kept find` และ `kept scan` ล้มเหลว
+- CLI: `--json --action simulate` และ `show` ไม่ต้องใส่ `--yes` ใน pipeline
 - MCP: `filesystem_grep` ค้นครบทุกไฟล์ทุกครั้ง เดิมค้นไฟล์ใหม่ได้ครั้งละ 2 ไฟล์ และไม่คืนผลจากไฟล์ที่ค้นซ้ำเกิน 3 ครั้ง เพราะ Judge นับทุกไฟล์เป็นการอ่านของ agent
 - CLI: `--json` ของ `kept duplicates` และ `kept fs duplicates scan` พิมพ์ JSON ก้อนเดียวทุก action ผลของ action อยู่ใน `actionResult`; action ที่แก้ไฟล์ต้องใส่ `--yes` เมื่อใช้ `--json`
 - CLI: ไม่ panic เมื่อปลายทางปิด pipe เช่น `kept find . | head -1`

@@ -131,7 +131,7 @@ pub fn handle_duplicate_scan(cmd: DuplicateCommands) -> anyhow::Result<()> {
     if yes && action.is_none() {
         anyhow::bail!("--yes ต้องใช้ร่วมกับ --action ที่ระบุชัดเจน");
     }
-    if action.is_some() && !yes && !io::stdin().is_terminal() {
+    if !json && action.is_some() && !yes && !io::stdin().is_terminal() {
         anyhow::bail!("โหมด non-interactive ต้องใช้ --action <name> พร้อม --yes");
     }
     if json {

@@ -37,7 +37,7 @@
 |---|---|
 | `kept-core` | โมเดล registry, Foundation/evidence, filesystem domain, scan snapshot, filter, duplicate verification, semantic retrieval และ adapter ของ FFF |
 | `kept-vault` | manifest/lockfile, Git package resolver, package store, script runtime และ lifecycle ของ vault package |
-| `kept-mcp` | `bl1nk-kept-mcp` stdio MCP server, FFF manager และ tools สำหรับ filesystem และ vault |
+| `kept-mcp` | `bl1nk-kept-mcp` stdio MCP server, FFF manager และ tools สำหรับ filesystem, terminal และ diagram; vault tools อยู่ในแผน |
 | `kept-cli` | command surface ของ `kept` สำหรับ filesystem, registry, vault และ evidence |
 
 `kept-core` ไม่ผูกกับ transport และ CLI/MCP ใช้ domain model เดียวกันแทนการมี logic แยกคนละชุด
@@ -92,7 +92,7 @@ Naming review อ่าน scope และ config ที่ผู้ใช้เ
 
 ## 3. Unified MCP contract
 
-`bl1nk-kept-mcp` เป็น stdio MCP server ที่รวม filesystem และ vault tools. Logging ต้องออก stderr เท่านั้นเพื่อไม่ทำลาย JSON-RPC บน stdout
+`bl1nk-kept-mcp` เป็น stdio MCP server ที่รวม filesystem, terminal และ diagram tools ส่วน vault tools อยู่ในแผน. Logging ต้องออก stderr เท่านั้นเพื่อไม่ทำลาย JSON-RPC บน stdout
 
 ### 3.1 FFF manager
 
@@ -112,7 +112,7 @@ Filesystem tools เป็น read-only. ทุก tool ต้อง validate ca
 
 ### 3.3 Schema, permission และ dry run
 
-MCP tools ทุกตัวมี input/output schema และ version ที่ตรวจได้. Tool ที่เขียน vault/package state ต้องมี permission boundary ชัดเจน และรองรับ dry-run สำหรับ operation ที่เปลี่ยน persistent state หรือ remote state. Document conversion, filesystem search และ read-only inspection ไม่ต้องใช้ mutation permission
+MCP tools ทุกตัวมี input/output schema และ version ที่ตรวจได้. Tool ที่เขียน vault/package state ต้องมี permission boundary ชัดเจน และรองรับ dry-run สำหรับ operation ที่เปลี่ยน persistent state หรือ remote state. Filesystem search และ read-only inspection ไม่ต้องใช้ mutation permission
 
 ## 4. Vault package manager
 

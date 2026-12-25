@@ -460,6 +460,48 @@ class PublicCliSmokeTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 1)
                     self.assertIn("missing-input", result.stderr)
 
+    def test_explicit_index_is_checked_before_use(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory).resolve()
+            environment = self.environment_for(directory)
+            root, other = directory / "workspace", directory / "other"
+            for folder in (root, other):
+                folder.mkdir()
+                for name in ("left.txt", "right.txt"):
+                    (folder / name).write_text("same content", encoding="utf-8")
+            index = directory / "index.json"
+            scan = self.run_kept("scan", str(root), "--output", str(index), "--json", environment=environment)
+            self.assertEqual(scan.returncode, 0, scan.stderr)
+
+            missing = self.run_kept("find", str(root), "--index", str(directory / "typo.json"), environment=environment)
+            self.assertEqual(missing.returncode, 1)
+            self.assertIn("typo.json", missing.stderr)
+
+            simulate = self.run_kept(
+                "duplicates", str(root), "--index", str(index), "--json", "--action", "simulate", environment=environment
+            )
+            self.assertEqual(simulate.returncode, 0, simulate.stderr)
+            self.assertIn("simulation", json.loads(simulate.stdout)["actionResult"])
+
+            # NOTE-003: index รุ่น 1.1.0 ไม่มี rootFingerprint ต้องแปลงแล้วใช้ต่อได้ทั้ง find และ scan
+            snapshot = json.loads(index.read_text(encoding="utf-8"))
+            legacy = {key: value for key, value in snapshot.items() if key != "rootFingerprint"}
+            legacy["schemaVersion"] = "1.1.0"
+            index.write_text(json.dumps(legacy), encoding="utf-8")
+            for command in (("find", str(root), "--index"), ("scan", str(root), "--output")):
+                result = self.run_kept(*command, str(index), "--json", environment=environment)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+            # NOTE-004: index ที่ข้างในชี้ไปโฟลเดอร์อื่น ห้ามใช้แก้ไฟล์ของโฟลเดอร์นั้น
+            snapshot["index"]["root"] = str(other)
+            index.write_text(json.dumps(snapshot), encoding="utf-8")
+            trash = self.run_kept(
+                "duplicates", str(root), "--index", str(index), "--action", "trash", "--yes", environment=environment
+            )
+            self.assertEqual(trash.returncode, 1)
+            self.assertIn(str(other), trash.stderr)
+            self.assertTrue((other / "left.txt").is_file() and (other / "right.txt").is_file())
+
     def test_config_defaults_show_set_and_unset_without_yaml_editing(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             directory = Path(temporary_directory)

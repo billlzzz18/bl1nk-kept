@@ -44,7 +44,7 @@ flowchart TD
 
 ## 2. Phased Implementation Roadmap
 
-ลำดับขั้นตอนการพัฒนาถูกแบ่งออกเป็น 5 เฟสตามเกณฑ์ Gate Conditions ที่เข้มงวด โดยแต่ละ slice ต้องผ่านวงรอบ TDD: Red → Green → Refactor → Proof เสมอ
+ลำดับขั้นตอนการพัฒนาถูกแบ่งออกเป็น 4 เฟสตามเกณฑ์ Gate Conditions ที่เข้มงวด โดยแต่ละ slice ต้องผ่านวงรอบ TDD: Red → Green → Refactor → Proof เสมอ
 
 ```mermaid
 gantt
@@ -57,8 +57,8 @@ gantt
     Intelligence Core & Admission       :p1, 2, 5
     section Phase 2
     Retrieval & Semantic Search         :p2, 5, 8
-    section Phase 4
-    Vault & Ecosystem Expansion         :p4, 11, 14
+    section Phase 3
+    Vault & Ecosystem Expansion         :p3, 8, 11
 ```
 
 ### Phase 0: Core Hardening & Quality Gate (Foundations)
@@ -99,7 +99,7 @@ gantt
   - **Unified Retrieval Planner:** ระบบ route query อัตโนมัติ (`exact` → grep, `path` → fuzzy, `concept` → BM25, `semantic` → vector)
 - **Exit Gate:** คำสั่ง `kept search` สามารถคืนผลลัพธ์แบบผสมผสาน (Hybrid Score) ได้แม่นยำ รวดเร็ว และคืนค่าในรูปแบบ `Observation` กลาง
 
-### Phase 4: Vault & Ecosystem Expansion (P2 Priority)
+### Phase 3: Vault & Ecosystem Expansion (P2 Priority)
 
 *เป้าหมาย: สร้างระบบจัดการแพ็กเกจ vault สคริปต์อัตโนมัติ และการเชื่อมต่อภายนอก*
 
@@ -119,7 +119,7 @@ gantt
 | **M1: FFF & AST Core** | FFF engine stabilization, Tree-sitter symbol extraction, Target URI | P0 | M0 |
 | **M2: Judge Admission** | ContextRegistry (SQLite), Judge Engine (`PASS`/`REF`/`DELTA`/`COMPRESS`) | P0 | M1 |
 | **M3: Hybrid Retrieval** | BM25 indexer, Thai Bigram tokenizer, Vector search integration | P1 | M2 |
-| **M5: Vault Ecosystem** | `kept-vault` package manager, Git resolver, lockfile | P2 | M3 |
+| **M4: Vault Ecosystem** | `kept-vault` package manager, Git resolver, lockfile | P2 | M3 |
 
 ---
 

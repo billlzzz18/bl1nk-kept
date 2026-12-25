@@ -25,7 +25,7 @@ description: ใช้ก่อนแก้โค้ดใน repo bl1nk-kept �
 
 ## JSON Mode
 
-`--json` ต้องให้ stdout เป็น JSON ก้อนเดียวที่ parse ได้เสมอ ทุก action ทุกเส้นทาง
+`--json` ต้องให้ stdout เป็น JSON ก้อนเดียวที่ parse ได้เสมอเมื่อคำสั่งสำเร็จ ทุก action เมื่อล้มเหลวก่อนได้คำตอบ stdout ว่าง ข้อความอยู่ใน stderr และ exit code ไม่ใช่ 0
 
 1. พิมพ์ payload ครั้งเดียวที่ handler ชั้นนอก ฟังก์ชันข้างในคืนข้อมูล ไม่พิมพ์เอง
 2. ผลของ action ต้องอยู่ใน payload ไม่ใช่ต่อท้ายเป็นข้อความ
@@ -76,10 +76,10 @@ let content = std::fs::read_to_string(path)
     .with_context(|| format!("Cannot read '{}'", path.display()))?;
 
 // GOOD
-anyhow::bail!("No index for '{root}'; to create one, run kept scan '{root}'");
+anyhow::bail!("Cannot read index '{path}' for '{root}'; to create one, run kept scan '{root}'");
 ```
 
-ใช้ตัวที่มีแล้วใน `crate/kept-cli/src/helpers.rs`: `read_input_file`, `scan_root`, `load_scan_snapshot` ส่วน registry ใช้ `load_registry_for_group`
+ใช้ตัวที่มีแล้วใน `crate/kept-cli/src/helpers.rs`: `read_input_file`, `scan_root`, `load_scan_snapshot`, `parse_scan_snapshot` ส่วน registry ใช้ `load_registry_for_group`
 
 `main` คืน `anyhow::Result` จึงพิมพ์ context ก่อน แล้วตามด้วย `Caused by:` ให้เอง
 
@@ -128,6 +128,7 @@ anyhow::bail!("No index for '{root}'; to create one, run kept scan '{root}'");
 ```bash
 cargo build -p kept-cli
 KEPT=target/debug/kept
+set -o pipefail   # ให้เห็น exit code ของ kept ไม่ใช่ของตัว parse
 $KEPT <command> --json </dev/null | python3 -m json.tool >/dev/null   # JSON ก้อนเดียว
 $KEPT <command> </dev/null 2>/dev/null                               # stdout เหลือเฉพาะคำตอบ
 $KEPT <command> </dev/null | head -1; echo "${PIPESTATUS[0]}"        # ต้องไม่ใช่ 101
